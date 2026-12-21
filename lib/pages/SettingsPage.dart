@@ -8,6 +8,7 @@ import 'package:xournalpp/pages/NextcloudSettingsPage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:xournalpp/generated/l10n.dart';
 import 'package:xournalpp/src/globals.dart';
+import 'package:xournalpp/src/AppearanceController.dart';
 import 'package:xournalpp/widgets/MainDrawer.dart';
 
 class SettingsPage extends StatefulWidget {
@@ -30,11 +31,16 @@ class _SettingsPageState extends State<SettingsPage> {
 
   @override
   Widget build(BuildContext context) {
+    final appearance = AppearanceScope.maybeOf(context);
     return Scaffold(
       drawer: MainDrawer(),
       appBar: AppBar(title: Text(S.of(context).settingsTitle)),
       body: ListView(
         children: [
+          if (appearance != null) ...[
+            _sectionTitle(context, S.of(context).settingsAppearanceSection),
+            _themeSelector(context, appearance),
+          ],
           if (!kIsWeb || GoogleDriveManager.supported)
             _sectionTitle(context, S.of(context).settingsCloudSection),
           if (GoogleDriveManager.supported)
@@ -156,6 +162,35 @@ class _SettingsPageState extends State<SettingsPage> {
             const NotebookCacheSettings(),
           ],
         ],
+      ),
+    );
+  }
+
+  Widget _themeSelector(BuildContext context, AppearanceController appearance) {
+    final s = S.of(context);
+    return ListTile(
+      leading: const Icon(Icons.palette_outlined),
+      title: Text(s.settingsTheme),
+      trailing: DropdownButton<ThemeMode>(
+        key: const ValueKey('appearanceThemeSelector'),
+        value: appearance.mode,
+        items: [
+          DropdownMenuItem(value: ThemeMode.dark, child: Text(s.settingsThemeDark)),
+          DropdownMenuItem(value: ThemeMode.light, child: Text(s.settingsThemeLight)),
+          DropdownMenuItem(value: ThemeMode.system, child: Text(s.settingsThemeSystem)),
+        ],
+        onChanged: (mode) async {
+          if (mode == null) return;
+          try {
+            await appearance.setMode(mode);
+          } catch (_) {
+            if (context.mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text(S.of(context).settingsThemeSaveFailed)),
+              );
+            }
+          }
+        },
       ),
     );
   }
