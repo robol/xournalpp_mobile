@@ -2,7 +2,7 @@
 const stylusTouchCooldown = Duration(milliseconds: 500);
 
 /// Enable once Google approves this application's Google Drive API usage.
-const bool googleDriveEnabled = false;
+const bool googleDriveEnabled = true;
 
 dynamic lastIntentData;
 
