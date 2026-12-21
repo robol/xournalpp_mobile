@@ -249,9 +249,8 @@ class _XournalppMobileState extends State<XournalppMobile> {
       builder: (context, child) => MaterialUiCompatibilityBridge(
         child: Builder(
           builder: (context) => legacy.Theme(
-            data: legacy.Theme.of(context).copyWith(
-              cardColor: Theme.of(context).cardColor,
-            ),
+            data: legacy.Theme.of(context)
+                .copyWith(cardColor: Theme.of(context).cardColor),
             child: child ?? const SizedBox.shrink(),
           ),
         ),
