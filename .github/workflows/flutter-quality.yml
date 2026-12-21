@@ -20,25 +20,15 @@ jobs:
           # Upgrade deliberately alongside Flutter API migrations.
           flutter-version: '3.50.3'
           cache: true
-      - name: Install dependencies
-        run: flutter pub get --enforce-lockfile
-      - name: Regenerate Flutter Intl localization catalogs
-        run: |
-          dart pub global activate intl_utils
-          dart pub global run intl_utils:generate
-          # The generator still emits the pre-Flutter-3.50 Material import.
-          sed -i 's|package:flutter/material.dart|package:material_ui/material_ui.dart|' lib/generated/l10n.dart
       - name: Verify localization catalogs
         run: python3 tool/check_l10n.py
-      - name: Format theme changes
-        run: dart format lib/main.dart lib/src/AppTheme.dart lib/src/AppearanceController.dart lib/src/globals.dart lib/pages/SettingsPage.dart lib/widgets/EditingToolbar.dart lib/widgets/ToolSettingDialog.dart test/app_theme_test.dart
-      - name: Record regenerated and formatted source
-        if: always()
-        run: |
-          echo 'THEME_PATCH_BEGIN'
-          git diff --no-color --no-ext-diff -- lib test | base64 -w 120
-          echo 'THEME_PATCH_END'
+      - name: Install dependencies
+        run: flutter pub get --enforce-lockfile
       - name: Static analysis
         run: flutter analyze
-      - name: Focused theme and settings regression tests
-        run: flutter test test/app_theme_test.dart test/stroke_simplification_settings_test.dart test/stylus_pressure_settings_test.dart
+      - name: Regression tests
+        run: flutter test
+      - name: Build web
+        run: flutter build web --release
+      - name: Build Android debug APK
+        run: flutter build apk --debug

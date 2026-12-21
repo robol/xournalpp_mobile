@@ -146,7 +146,10 @@ class _ToolSettingDialogState extends State<ToolSettingDialog> {
     var picker = FloatingActionButton(
       heroTag: MaterialPicker,
       backgroundColor: color,
-      foregroundColor: swatchForeground(color, Theme.of(context).colorScheme.surfaceContainerHigh),
+      foregroundColor: swatchForeground(
+        color,
+        Theme.of(context).colorScheme.surfaceContainerHigh,
+      ),
       onPressed: () {
         showDialog(
           context: context,

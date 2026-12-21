@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart' show ChangeNotifier, debugPrint;
-import 'package:material_ui/material_ui.dart' show BuildContext, InheritedNotifier, ThemeMode;
+import 'package:material_ui/material_ui.dart'
+    show BuildContext, InheritedNotifier, ThemeMode;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:xournalpp/src/globals.dart';
 
@@ -48,7 +49,10 @@ class AppearanceController extends ChangeNotifier {
     }
     Future<void> write() async {
       final preferences = await SharedPreferences.getInstance();
-      if (!await preferences.setString(PreferencesKeys.kAppearanceTheme, mode.name)) {
+      if (!await preferences.setString(
+        PreferencesKeys.kAppearanceTheme,
+        mode.name,
+      )) {
         throw StateError('Could not save appearance preference');
       }
     }
@@ -76,7 +80,6 @@ class AppearanceScope extends InheritedNotifier<AppearanceController> {
     required super.child,
   }) : super(notifier: controller);
 
-  static AppearanceController? maybeOf(BuildContext context) => context
-      .dependOnInheritedWidgetOfExactType<AppearanceScope>()
-      ?.notifier;
+  static AppearanceController? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<AppearanceScope>()?.notifier;
 }

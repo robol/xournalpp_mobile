@@ -11,6 +11,7 @@ This repository is a revived and modernized fork of the original **Xournal++ Mob
 
 ## Features
 
+- Choose Dark, Light, or System appearance in Settings. Notebook page backgrounds, ink, and exported documents are independent of the interface theme.
 - Open, create, edit, and save `.xopp` notebooks, including pages, layers, strokes, highlights, images, text, and LaTeX content.
 - Draw with pen and highlighter tools, erase, select and move content, and undo edits. Shape tools include lines, circles, ellipses, squares, and rectangles.
 - Use touch, mouse, or stylus input, with optional stylus pressure sensitivity where available. Navigate documents with continuous scrolling, zoom, and a page browser.

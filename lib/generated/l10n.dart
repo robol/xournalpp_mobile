@@ -1760,6 +1760,56 @@ class S {
     );
   }
 
+  /// `Appearance`
+  String get settingsAppearanceSection {
+    return Intl.message(
+      'Appearance',
+      name: 'settingsAppearanceSection',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Theme`
+  String get settingsTheme {
+    return Intl.message('Theme', name: 'settingsTheme', desc: '', args: []);
+  }
+
+  /// `Dark`
+  String get settingsThemeDark {
+    return Intl.message('Dark', name: 'settingsThemeDark', desc: '', args: []);
+  }
+
+  /// `Light`
+  String get settingsThemeLight {
+    return Intl.message(
+      'Light',
+      name: 'settingsThemeLight',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `System`
+  String get settingsThemeSystem {
+    return Intl.message(
+      'System',
+      name: 'settingsThemeSystem',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The theme was applied, but could not be saved.`
+  String get settingsThemeSaveFailed {
+    return Intl.message(
+      'The theme was applied, but could not be saved.',
+      name: 'settingsThemeSaveFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Cache`
   String get settingsCacheSection {
     return Intl.message(

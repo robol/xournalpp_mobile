@@ -190,7 +190,9 @@ class EditingToolBarState extends State<EditingToolBar> {
         : widget.getColor!(tool) as Color;
     final selectedForeground = usePrimaryColor
         ? (theme.floatingActionButtonTheme.foregroundColor ??
-              (theme.useMaterial3 ? colors.onPrimaryContainer : colors.onSecondary))
+              (theme.useMaterial3
+                  ? colors.onPrimaryContainer
+                  : colors.onSecondary))
         : swatchForeground(selectedBackground, colors.surfaceContainer);
 
     void selectTool() {

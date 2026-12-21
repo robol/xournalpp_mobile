@@ -175,9 +175,18 @@ class _SettingsPageState extends State<SettingsPage> {
         key: const ValueKey('appearanceThemeSelector'),
         value: appearance.mode,
         items: [
-          DropdownMenuItem(value: ThemeMode.dark, child: Text(s.settingsThemeDark)),
-          DropdownMenuItem(value: ThemeMode.light, child: Text(s.settingsThemeLight)),
-          DropdownMenuItem(value: ThemeMode.system, child: Text(s.settingsThemeSystem)),
+          DropdownMenuItem(
+            value: ThemeMode.dark,
+            child: Text(s.settingsThemeDark),
+          ),
+          DropdownMenuItem(
+            value: ThemeMode.light,
+            child: Text(s.settingsThemeLight),
+          ),
+          DropdownMenuItem(
+            value: ThemeMode.system,
+            child: Text(s.settingsThemeSystem),
+          ),
         ],
         onChanged: (mode) async {
           if (mode == null) return;

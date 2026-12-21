@@ -38,7 +38,11 @@ Future<void> main() async {
   /// STEP 2. Pass your root widget (MyApp) along with Catcher configuration:
   Catcher(XournalppMobile(),
       debugConfig: debugOptions, releaseConfig: releaseOptions);*/
-  runApp(XournalppMobile(initialThemeMode: await AppearanceController.readPreference()));
+  runApp(
+    XournalppMobile(
+      initialThemeMode: await AppearanceController.readPreference(),
+    ),
+  );
 }
 
 class XournalppMobile extends StatefulWidget {
@@ -61,7 +65,9 @@ class _XournalppMobileState extends State<XournalppMobile> {
   @override
   void initState() {
     super.initState();
-    _appearance = AppearanceController(initialMode: widget.initialThemeMode ?? ThemeMode.dark);
+    _appearance = AppearanceController(
+      initialMode: widget.initialThemeMode ?? ThemeMode.dark,
+    );
     if (widget.initialThemeMode == null) unawaited(_appearance.restore());
     if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
       _intentChannel.setMethodCallHandler((call) async {
@@ -117,33 +123,33 @@ class _XournalppMobileState extends State<XournalppMobile> {
       child: ListenableBuilder(
         listenable: _appearance,
         builder: (context, _) => MaterialApp(
-      navigatorKey: _navigatorKey,
-      // Some third-party widgets still read the legacy Flutter design theme.
-      // The upstream utility is intentionally temporary until the picker migrates.
-      // ignore: deprecated_member_use
-      builder: (context, child) => MaterialUiCompatibilityBridge(
-        child: Builder(
-          builder: (context) => legacy.Theme(
-            data: legacy.Theme.of(context)
-                .copyWith(cardColor: Theme.of(context).cardColor),
-            child: child ?? const SizedBox.shrink(),
+          navigatorKey: _navigatorKey,
+          // Some third-party widgets still read the legacy Flutter design theme.
+          // The upstream utility is intentionally temporary until the picker migrates.
+          // ignore: deprecated_member_use
+          builder: (context, child) => MaterialUiCompatibilityBridge(
+            child: Builder(
+              builder: (context) => legacy.Theme(
+                data: legacy.Theme.of(context)
+                    .copyWith(cardColor: Theme.of(context).cardColor),
+                child: child ?? const SizedBox.shrink(),
+              ),
+            ),
           ),
-        ),
-      ),
-      debugShowCheckedModeBanner: false,
-      title: kIsWeb ? 'Xournal++ Web' : 'Xournal++ Mobile',
-      localizationsDelegates: [
-        S.delegate,
-        DefaultMaterialLocalizations.delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-      ],
-      supportedLocales: S.delegate.supportedLocales,
-      themeMode: _appearance.mode,
-      theme: kLightAppTheme,
-      darkTheme: kAppTheme,
-      home: _home,
+          debugShowCheckedModeBanner: false,
+          title: kIsWeb ? 'Xournal++ Web' : 'Xournal++ Mobile',
+          localizationsDelegates: [
+            S.delegate,
+            DefaultMaterialLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          supportedLocales: S.delegate.supportedLocales,
+          themeMode: _appearance.mode,
+          theme: kLightAppTheme,
+          darkTheme: kAppTheme,
+          home: _home,
         ),
       ),
     );
