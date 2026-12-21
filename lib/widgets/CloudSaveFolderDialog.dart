@@ -47,66 +47,93 @@ class _CloudSaveFolderDialogState extends State<CloudSaveFolderDialog> {
     }
   }
 
+  void _navigate(
+    Future<List<({String id, String name})>> currentListing,
+    void Function() changePath,
+  ) {
+    // A second tap can arrive before the first navigation has rebuilt the UI.
+    if (listing != currentListing) return;
+    setState(() {
+      changePath();
+      _load();
+    });
+  }
+
   @override
-  Widget build(BuildContext context) => AlertDialog(
-    title: Text(S.of(context).nextcloudChooseFolder),
-    content: SizedBox(
-      width: 450,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text('/${path.map((item) => item.name).join('/')}'),
-          Flexible(
-            child: FutureBuilder<List<({String id, String name})>>(
-              future: listing,
-              builder: (context, snapshot) {
-                if (snapshot.hasError)
-                  return Text(
-                    '${S.of(context).errorOpeningFile}${snapshot.error}',
-                  );
-                if (!snapshot.hasData)
-                  return const Center(child: CircularProgressIndicator());
-                return ListView(
-                  shrinkWrap: true,
-                  children: [
-                    if (path.isNotEmpty)
-                      ListTile(
-                        leading: const Icon(Icons.arrow_upward),
-                        title: Text(S.of(context).nextcloudParentFolder),
-                        onTap: () => setState(() {
-                          path.removeLast();
-                          _load();
-                        }),
-                      ),
-                    for (final folder in snapshot.data!)
-                      ListTile(
-                        leading: const Icon(Icons.folder),
-                        title: Text(folder.name),
-                        onTap: () => setState(() {
-                          path.add(folder);
-                          _load();
-                        }),
-                      ),
-                  ],
-                );
-              },
+  Widget build(BuildContext context) {
+    final currentListing = listing;
+    return FutureBuilder<List<({String id, String name})>>(
+      future: currentListing,
+      builder: (context, snapshot) {
+        // FutureBuilder retains the previous folder's data while waiting.
+        final loading = snapshot.connectionState != ConnectionState.done;
+        final canChoose = !loading && snapshot.hasData && !snapshot.hasError;
+        return AlertDialog(
+          title: Text(S.of(context).nextcloudChooseFolder),
+          content: SizedBox(
+            width: 450,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text('/${path.map((item) => item.name).join('/')}'),
+                Flexible(
+                  child: loading
+                      ? const Center(child: CircularProgressIndicator())
+                      : ListView(
+                          shrinkWrap: true,
+                          children: [
+                            if (path.isNotEmpty)
+                              ListTile(
+                                leading: const Icon(Icons.arrow_upward),
+                                title: Text(S.of(context).nextcloudParentFolder),
+                                onTap: () => _navigate(
+                                  currentListing,
+                                  () => path.removeLast(),
+                                ),
+                              ),
+                            if (snapshot.hasError)
+                              Text(
+                                '${S.of(context).errorOpeningFile}${snapshot.error}',
+                              )
+                            else if (snapshot.hasData)
+                              for (final folder in snapshot.data!)
+                                ListTile(
+                                  leading: const Icon(Icons.folder),
+                                  title: Text(folder.name),
+                                  onTap: () => _navigate(
+                                    currentListing,
+                                    () => path.add(folder),
+                                  ),
+                                ),
+                          ],
+                        ),
+                ),
+              ],
             ),
           ),
-        ],
-      ),
-    ),
-    actions: [
-      TextButton(
-        onPressed: () => Navigator.pop(context),
-        child: Text(S.of(context).cancel),
-      ),
-      TextButton(
-        onPressed: () {
-          widget.onFolderNames?.call(path.map((item) => item.name).toList());
-          Navigator.pop(context, path.map((item) => item.id).toList());
-        },
-        child: Text(S.of(context).nextcloudUseFolder),
-      ),
-    ],
-  );
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text(S.of(context).cancel),
+            ),
+            TextButton(
+              onPressed: canChoose
+                  ? () {
+                      if (listing != currentListing) return;
+                      widget.onFolderNames?.call(
+                        path.map((item) => item.name).toList(),
+                      );
+                      Navigator.pop(
+                        context,
+                        path.map((item) => item.id).toList(),
+                      );
+                    }
+                  : null,
+              child: Text(S.of(context).nextcloudUseFolder),
+            ),
+          ],
+        );
+      },
+    );
+  }
 }
