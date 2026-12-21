@@ -28,7 +28,7 @@ See the [GitHub releases](https://github.com/robol/xournalpp_mobile/releases) fo
 
 ## Getting started
 
-Install a current stable [Flutter SDK](https://docs.flutter.dev/get-started/install) and the dependencies for your target platform. The project requires Dart `>=3.10.0 <4.0.0`; use `flutter doctor` to check your setup.
+Install a current stable [Flutter SDK](https://docs.flutter.dev/get-started/install) and the dependencies for your target platform. The project requires Flutter 3.50 or newer and Dart `>=3.14.0 <4.0.0`; use `flutter doctor` to check your setup. The current PDF engine requires iOS 15+ and macOS 12+.
 
 ```sh
 git clone https://github.com/robol/xournalpp_mobile.git

@@ -1,3 +1,5 @@
+import 'package:cupertino_ui/cupertino_ui.dart'
+    show GlobalCupertinoLocalizations;
 import 'package:xournalpp/widgets/XppPageStack.dart';
 import 'package:xournalpp/layer_contents/XppStroke.dart';
 import 'package:xournalpp/src/TransparentImage.dart';
@@ -7,8 +9,9 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_localizations/flutter_localizations.dart'
+    show GlobalWidgetsLocalizations;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_platform_interface.dart';
@@ -45,7 +48,9 @@ class _SavePicker extends FilePickerPlatform {
   Future<Uri?> saveFile({
     required String fileName,
     required Uint8List bytes,
-    String mimeType = 'application/octet-stream',
+    required String mimeType,
+    List<String>? allowedExtensions,
+    DarwinOptions darwinOptions = const DarwinOptions(),
     String? dialogTitle,
     String? initialDirectory,
     Function(FilePickerStatus)? onFileSaving,

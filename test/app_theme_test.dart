@@ -1,5 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_colorpicker/flutter_colorpicker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:xournalpp/main.dart';
 import 'package:xournalpp/pages/CanvasPage.dart';
@@ -93,6 +94,27 @@ void main() {
               widget.decoration is BoxDecoration &&
               (widget.decoration! as BoxDecoration).color ==
                   homeTheme.colorScheme.surfaceContainerHigh,
+        ),
+        findsWidgets,
+      );
+      await tester.tap(
+        find.descendant(
+          of: find.byType(ToolSettingDialog),
+          matching: find.byTooltip('Color'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(MaterialPicker), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(MaterialPicker),
+          matching: find.byWidgetPredicate(
+            (widget) =>
+                widget is Container &&
+                widget.decoration is BoxDecoration &&
+                (widget.decoration! as BoxDecoration).color ==
+                    homeTheme.cardColor,
+          ),
         ),
         findsWidgets,
       );

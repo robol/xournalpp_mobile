@@ -2,7 +2,7 @@ import 'package:xournalpp/src/RecentProvider.dart';
 import 'dart:convert';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:xournalpp/generated/l10n.dart';
 import 'package:xournalpp/src/NotebookStorage.dart';
 import 'package:xournalpp/src/NotebookTransfer.dart';
@@ -195,7 +195,9 @@ Future<NotebookTransferResult?> transferNotebook(
   } else if (destination is LocalNotebookStorage) {
     final path = defaultTargetPlatform == TargetPlatform.android
         ? await disk.chooseNotebookFolder()
-        : await FilePicker.getDirectoryPath();
+        : (await FilePicker.pickDirectory())?.toFilePath(
+            windows: defaultTargetPlatform == TargetPlatform.windows,
+          );
     if (path != null) folder = NotebookFolder(destination.id, path);
   } else {
     final path = await showDialog<List<String>>(

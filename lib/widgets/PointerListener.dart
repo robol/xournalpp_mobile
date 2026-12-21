@@ -3,7 +3,7 @@ import 'package:xournalpp/widgets/PinchIntent.dart';
 import 'package:xournalpp/widgets/StylusInputPolicy.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/foundation.dart' show ValueListenable;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:xournalpp/layer_contents/XppStroke.dart';
 import 'package:xournalpp/layer_contents/XppText.dart';
 import 'package:xournalpp/src/XppLayer.dart';

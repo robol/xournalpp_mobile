@@ -2,7 +2,7 @@ import 'dart:ui' as ui;
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:xournalpp/src/XppPickedFile.dart';
 import 'package:xournalpp/src/RasterImageCache.dart';
 import 'package:xml/xml.dart';

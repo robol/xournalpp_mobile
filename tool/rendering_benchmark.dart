@@ -1,10 +1,13 @@
+import 'package:cupertino_ui/cupertino_ui.dart'
+    show GlobalCupertinoLocalizations;
 // Run with flutter run --profile -t tool/rendering_benchmark.dart.
 // This opens a deterministic, unsaved synthetic notebook, never a user file.
 import 'dart:developer' as developer;
 import 'dart:math';
 import 'dart:ui' as ui;
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_localizations/flutter_localizations.dart'
+    show GlobalWidgetsLocalizations;
 import 'package:pdfrx/pdfrx.dart';
 import 'package:xournalpp/generated/l10n.dart';
 import 'package:xournalpp/main.dart' show kAppTheme;
@@ -16,9 +19,9 @@ import 'package:xournalpp/src/XppFile.dart';
 import 'package:xournalpp/src/XppLayer.dart';
 import 'package:xournalpp/src/XppPage.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  pdfrxFlutterInitialize();
+  await pdfrxFlutterInitialize();
   const pageCount = int.fromEnvironment('PROFILE_PAGES', defaultValue: 12);
   const strokeCount = int.fromEnvironment('PROFILE_STROKES', defaultValue: 800);
   const mixed = bool.fromEnvironment('PROFILE_MIXED', defaultValue: false);

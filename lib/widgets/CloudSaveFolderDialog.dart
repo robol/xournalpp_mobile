@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:xournalpp/generated/l10n.dart';
 import 'package:xournalpp/src/GoogleDriveStorage.dart';
 import 'package:xournalpp/src/NextcloudStorage.dart';
@@ -85,7 +85,9 @@ class _CloudSaveFolderDialogState extends State<CloudSaveFolderDialog> {
                             if (path.isNotEmpty)
                               ListTile(
                                 leading: const Icon(Icons.arrow_upward),
-                                title: Text(S.of(context).nextcloudParentFolder),
+                                title: Text(
+                                  S.of(context).nextcloudParentFolder,
+                                ),
                                 onTap: () => _navigate(
                                   currentListing,
                                   () => path.removeLast(),

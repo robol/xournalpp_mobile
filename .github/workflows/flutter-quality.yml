@@ -18,43 +18,23 @@ jobs:
         with:
           channel: stable
           # Upgrade deliberately alongside Flutter API migrations.
+          flutter-version: '3.50.3'
           cache: true
       - name: Verify localization catalogs
         run: python3 tool/check_l10n.py
-      - name: Resolve latest compatible dependencies and migrate design widgets
+      - name: Install dependencies
+        run: flutter pub get --enforce-lockfile
+      - name: Format follow-up migration changes
         run: |
-          flutter --version
-          flutter pub add material_ui cupertino_ui
-          flutter pub upgrade --major-versions
-          flutter pub upgrade --tighten
-          flutter pub outdated --show-all
-          dart fix --apply --code=migrate_design_widgets
-          python3 - <<'PY'
-          from pathlib import Path
-          for directory in ('lib', 'test', 'tool'):
-              for path in Path(directory).rglob('*.dart'):
-                  source = path.read_text()
-                  result = source.replace("package:flutter/material.dart", "package:material_ui/material_ui.dart").replace("package:flutter/cupertino.dart", "package:cupertino_ui/cupertino_ui.dart")
-                  legacy = "import 'package:flutter_localizations/flutter_localizations.dart';"
-                  if legacy in result:
-                      result = result.replace(legacy, "import 'package:flutter_localizations/flutter_localizations.dart' show GlobalWidgetsLocalizations;" if 'GlobalWidgetsLocalizations' in result else '')
-                  if 'GlobalCupertinoLocalizations' in result and "package:cupertino_ui/cupertino_ui.dart" not in result:
-                      result = "import 'package:cupertino_ui/cupertino_ui.dart' show GlobalCupertinoLocalizations;\n" + result
-                  if 'GlobalMaterialLocalizations' in result and "package:material_ui/material_ui.dart" not in result:
-                      result = "import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations;\n" + result
-                  if result != source:
-                      path.write_text(result)
-          PY
-          dart fix --apply --code=unnecessary_import
-          git diff --name-only -z -- '*.dart' ':!lib/generated/**' | xargs -0 -r dart format
-          flutter pub get
-      - name: Record migration patch
-        if: always()
-        run: |
+          dart format lib/main.dart lib/main_desktop.dart lib/widgets/NotebookActions.dart tool/rendering_benchmark.dart test/app_theme_test.dart test/canvas_save_race_test.dart test/internal_notebook_storage_test.dart test/xpp_picked_file_test.dart
           echo 'UPGRADE_PATCH_BEGIN'
-          git diff --no-color --no-ext-diff -- pubspec.yaml pubspec.lock lib test tool | base64 -w 120
+          git diff --no-color --no-ext-diff -- lib test tool pubspec.yaml pubspec.lock | base64 -w 120
           echo 'UPGRADE_PATCH_END'
       - name: Static analysis
         run: flutter analyze
       - name: Regression tests
         run: flutter test
+      - name: Build web
+        run: flutter build web --release
+      - name: Build Android debug APK
+        run: flutter build apk --debug

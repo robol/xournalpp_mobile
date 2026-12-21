@@ -10,7 +10,7 @@ Xournal++ Mobile is an experimental Flutter companion for opening, viewing, anno
 
 This repository is a revived fork of the original 2020-2022 Xournal++ Mobile project. The 2026 work modernized it for Dart 3/current Flutter and added substantial input, scrolling/zooming, Android document-provider, PDF background, and PDF export behavior. The code therefore mixes older nullable/domain patterns with newer Flutter APIs. Preserve local conventions unless the task explicitly includes a migration.
 
-The package name is `xournalpp`, the application is currently versioned in `pubspec.yaml`, and Dart must satisfy `>=3.10.0 <4.0.0`.
+The package name is `xournalpp`, the application is currently versioned in `pubspec.yaml`, and Flutter must be at least 3.50.0 and Dart must satisfy `>=3.14.0 <4.0.0`. Use the standalone `material_ui` and `cupertino_ui` packages for design widgets and their localizations.
 
 ## Repository map
 
