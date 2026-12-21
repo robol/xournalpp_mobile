@@ -1,10 +1,12 @@
 import 'package:cupertino_ui/cupertino_ui.dart'
     show GlobalCupertinoLocalizations;
+
 // Run with flutter run --profile -t tool/rendering_benchmark.dart.
 // This opens a deterministic, unsaved synthetic notebook, never a user file.
 import 'dart:developer' as developer;
 import 'dart:math';
 import 'dart:ui' as ui;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_localizations/flutter_localizations.dart'
     show GlobalWidgetsLocalizations;

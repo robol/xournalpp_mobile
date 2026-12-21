@@ -1,5 +1,7 @@
 import 'package:xournalpp/src/RecentProvider.dart';
+
 import 'dart:convert';
+
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
@@ -14,6 +16,7 @@ import 'package:xournalpp/src/XppBackground.dart';
 import 'package:xournalpp/src/conditional/file_storage/file_storage_stub.dart'
     if (dart.library.io) 'package:xournalpp/src/conditional/file_storage/file_storage_io.dart'
     as disk;
+
 import 'CloudSaveFolderDialog.dart';
 import 'LoadingFileDialog.dart';
 

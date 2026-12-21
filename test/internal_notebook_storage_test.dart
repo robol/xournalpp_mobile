@@ -1,9 +1,11 @@
 import 'package:cupertino_ui/cupertino_ui.dart'
     show GlobalCupertinoLocalizations;
+
 import 'dart:io';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_localizations/flutter_localizations.dart'
     show GlobalWidgetsLocalizations;
@@ -234,46 +236,43 @@ void main() {
     },
   );
 
-  test(
-    'PDF resources shared between notebooks survive deletion of either notebook',
-    () async {
-      Future<StoredNotebook> create(String name, int byte) async =>
-          (await storage.save(
-            bytes: Uint8List.fromList([byte]),
-            name: name,
-            pdfs: [
-              NotebookPdfResource(
-                reference: 'background.pdf',
-                read: () async => Uint8List.fromList([8, 9]),
-              ),
-            ],
-          ))!;
-      final first = await create('One', 1);
-      final second = await create('Two', 2);
-      expect(
-        (await directory.list().toList()).where(
-          (item) => item.path.endsWith('.blob'),
-        ),
-        hasLength(3),
-      );
-      await storage.delete(first);
-      expect(await storage.readPdf(second, 'background.pdf'), [8, 9]);
-      expect(await storage.readNotebook(second), [2]);
-      expect(
-        (await directory.list().toList()).where(
-          (item) => item.path.endsWith('.blob'),
-        ),
-        hasLength(2),
-      );
-      await storage.delete(second);
-      expect(
-        (await directory.list().toList()).where(
-          (item) => item.path.endsWith('.blob'),
-        ),
-        isEmpty,
-      );
-    },
-  );
+  test('PDF resources shared between notebooks survive deletion of either notebook', () async {
+    Future<StoredNotebook> create(String name, int byte) async =>
+        (await storage.save(
+          bytes: Uint8List.fromList([byte]),
+          name: name,
+          pdfs: [
+            NotebookPdfResource(
+              reference: 'background.pdf',
+              read: () async => Uint8List.fromList([8, 9]),
+            ),
+          ],
+        ))!;
+    final first = await create('One', 1);
+    final second = await create('Two', 2);
+    expect(
+      (await directory.list().toList()).where(
+        (item) => item.path.endsWith('.blob'),
+      ),
+      hasLength(3),
+    );
+    await storage.delete(first);
+    expect(await storage.readPdf(second, 'background.pdf'), [8, 9]);
+    expect(await storage.readNotebook(second), [2]);
+    expect(
+      (await directory.list().toList()).where(
+        (item) => item.path.endsWith('.blob'),
+      ),
+      hasLength(2),
+    );
+    await storage.delete(second);
+    expect(
+      (await directory.list().toList()).where(
+        (item) => item.path.endsWith('.blob'),
+      ),
+      isEmpty,
+    );
+  });
 
   test(
     'resource failure does not replace the last successful version',
@@ -598,9 +597,8 @@ void main() {
   testWidgets('Internal recent notebook reopens after restart', (tester) async {
     late StoredNotebook notebook;
     await tester.runAsync(() async {
-      final bytes = await XppFile.empty(
-        title: 'Restarted.v1',
-      ).toUint8ListAsync();
+      final bytes = await XppFile.empty(title: 'Restarted.v1')
+          .toUint8ListAsync();
       notebook = (await storage.save(
         bytes: bytes,
         name: 'Restarted.v1',

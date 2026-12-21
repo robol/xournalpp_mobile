@@ -4,6 +4,7 @@ import 'package:xournalpp/widgets/XppPageStack.dart';
 import 'package:xournalpp/layer_contents/XppStroke.dart';
 import 'package:xournalpp/src/TransparentImage.dart';
 import 'package:xournalpp/src/XppPickedFile.dart';
+
 import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';

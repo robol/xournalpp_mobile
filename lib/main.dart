@@ -241,6 +241,8 @@ class _XournalppMobileState extends State<XournalppMobile> {
     return MaterialApp(
       navigatorKey: _navigatorKey,
       // Some third-party widgets still read the legacy Flutter design theme.
+      // The upstream utility is intentionally temporary until the picker migrates.
+      // ignore: deprecated_member_use
       builder: (context, child) => MaterialUiCompatibilityBridge(
         child: child ?? const SizedBox.shrink(),
       ),

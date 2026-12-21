@@ -26,7 +26,7 @@ jobs:
         run: flutter pub get --enforce-lockfile
       - name: Format follow-up migration changes
         run: |
-          dart format lib/main.dart lib/main_desktop.dart lib/widgets/NotebookActions.dart tool/rendering_benchmark.dart test/app_theme_test.dart test/canvas_save_race_test.dart test/internal_notebook_storage_test.dart test/xpp_picked_file_test.dart
+          dart format lib/main.dart lib/main_desktop.dart lib/src/HexColor.dart lib/widgets/NotebookActions.dart tool/rendering_benchmark.dart test/app_theme_test.dart test/canvas_save_race_test.dart test/internal_notebook_storage_test.dart test/xpp_picked_file_test.dart
           echo 'UPGRADE_PATCH_BEGIN'
           git diff --no-color --no-ext-diff -- lib test tool pubspec.yaml pubspec.lock | base64 -w 120
           echo 'UPGRADE_PATCH_END'
