@@ -2,6 +2,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:xournalpp/generated/l10n.dart';
+import 'package:xournalpp/src/AppTheme.dart' show swatchForeground;
 import 'package:xournalpp/widgets/ToolBoxBottomSheet.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:xournalpp/widgets/ToolSettingDialog.dart';
@@ -187,9 +188,12 @@ class EditingToolBarState extends State<EditingToolBar> {
         ? theme.floatingActionButtonTheme.backgroundColor ??
               (theme.useMaterial3 ? colors.primaryContainer : colors.secondary)
         : widget.getColor!(tool) as Color;
-    final selectedForeground =
-        theme.floatingActionButtonTheme.foregroundColor ??
-        (theme.useMaterial3 ? colors.onPrimaryContainer : colors.onSecondary);
+    final selectedForeground = usePrimaryColor
+        ? (theme.floatingActionButtonTheme.foregroundColor ??
+              (theme.useMaterial3
+                  ? colors.onPrimaryContainer
+                  : colors.onSecondary))
+        : swatchForeground(selectedBackground, colors.surfaceContainer);
 
     void selectTool() {
       if (tool == EditingTool.SHAPE && getTool() == tool) {

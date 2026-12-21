@@ -367,11 +367,21 @@ class MessageLookup extends MessageLookupByLibrary {
     "setDocumentTitle": MessageLookupByLibrary.simpleMessage(
       "Titel des Dokuments ändern",
     ),
+    "settingsAppearanceSection": MessageLookupByLibrary.simpleMessage(
+      "Erscheinungsbild",
+    ),
     "settingsCacheSection": MessageLookupByLibrary.simpleMessage("Cache"),
     "settingsCloudSection": MessageLookupByLibrary.simpleMessage(
       "Cloud-Anbieter",
     ),
     "settingsDrawingSection": MessageLookupByLibrary.simpleMessage("Zeichnen"),
+    "settingsTheme": MessageLookupByLibrary.simpleMessage("Design"),
+    "settingsThemeDark": MessageLookupByLibrary.simpleMessage("Dunkel"),
+    "settingsThemeLight": MessageLookupByLibrary.simpleMessage("Hell"),
+    "settingsThemeSaveFailed": MessageLookupByLibrary.simpleMessage(
+      "Das Design wurde angewendet, konnte aber nicht gespeichert werden.",
+    ),
+    "settingsThemeSystem": MessageLookupByLibrary.simpleMessage("System"),
     "settingsTitle": MessageLookupByLibrary.simpleMessage("Einstellungen"),
     "shapeCircle": MessageLookupByLibrary.simpleMessage("Kreis"),
     "shapeEllipse": MessageLookupByLibrary.simpleMessage("Ellipse"),

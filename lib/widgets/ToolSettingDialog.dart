@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_colorpicker/flutter_colorpicker.dart';
 import 'package:xournalpp/generated/l10n.dart';
+import 'package:xournalpp/src/AppTheme.dart' show swatchForeground;
 
 class ToolSettingDialog extends StatefulWidget {
   final double width;
@@ -145,6 +146,10 @@ class _ToolSettingDialogState extends State<ToolSettingDialog> {
     var picker = FloatingActionButton(
       heroTag: MaterialPicker,
       backgroundColor: color,
+      foregroundColor: swatchForeground(
+        color,
+        Theme.of(context).colorScheme.surfaceContainerHigh,
+      ),
       onPressed: () {
         showDialog(
           context: context,
