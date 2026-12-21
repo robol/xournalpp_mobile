@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class ContextualBottomSheet extends StatelessWidget {
   final List<Widget>? children;
@@ -13,7 +13,9 @@ class ContextualBottomSheet extends StatelessWidget {
       elevation: 16,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.only(
-            topLeft: Radius.circular(16), topRight: Radius.circular(16)),
+          topLeft: Radius.circular(16),
+          topRight: Radius.circular(16),
+        ),
       ),
       builder: (context) => Padding(
         padding: const EdgeInsets.all(8.0),

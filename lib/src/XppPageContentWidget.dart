@@ -1,5 +1,5 @@
 import 'package:xournalpp/widgets/ContentTapScope.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class XppPageContentWidget extends StatefulWidget {
   static const Color selectionColor = Color(0xFF1976D2);

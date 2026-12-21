@@ -8,7 +8,7 @@ import 'package:flutter/foundation.dart' show compute, debugPrint;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:xournalpp/src/XppPickedFile.dart';
 import 'package:xournalpp/src/NotebookStorage.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:xournalpp/src/TransparentImage.dart';
 import 'package:xml/xml.dart';
 import 'package:xournalpp/generated/l10n.dart';

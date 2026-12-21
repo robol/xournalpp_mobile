@@ -4,7 +4,7 @@ import 'dart:async';
 
 import 'package:xournalpp/src/XppPickedFile.dart';
 import 'package:flutter/foundation.dart' show ValueListenable;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:xml/xml.dart';
 import 'package:xournalpp/src/HexColor.dart';
 import 'package:xournalpp/src/PdfBackgroundRenderService.dart';

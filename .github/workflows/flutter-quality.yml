@@ -18,13 +18,17 @@ jobs:
         with:
           channel: stable
           # Upgrade deliberately alongside Flutter API migrations.
-          flutter-version: '3.47.9'
+          flutter-version: '3.50.3'
           cache: true
       - name: Verify localization catalogs
         run: python3 tool/check_l10n.py
       - name: Install dependencies
-        run: flutter pub get
+        run: flutter pub get --enforce-lockfile
       - name: Static analysis
         run: flutter analyze
       - name: Regression tests
         run: flutter test
+      - name: Build web
+        run: flutter build web --release
+      - name: Build Android debug APK
+        run: flutter build apk --debug

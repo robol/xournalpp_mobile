@@ -7,7 +7,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart'
     show ValueListenable, visibleForTesting, listEquals, setEquals;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:xournalpp/src/RasterWorkQueue.dart';
 import 'package:xournalpp/widgets/StrokeRasterPolicy.dart';

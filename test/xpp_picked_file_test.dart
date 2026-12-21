@@ -171,7 +171,9 @@ class _Picker extends FilePickerPlatform {
   Future<Uri?> saveFile({
     required String fileName,
     required Uint8List bytes,
-    String mimeType = 'application/octet-stream',
+    required String mimeType,
+    List<String>? allowedExtensions,
+    DarwinOptions darwinOptions = const DarwinOptions(),
     String? dialogTitle,
     String? initialDirectory,
     Function(FilePickerStatus)? onFileSaving,

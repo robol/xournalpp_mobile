@@ -1,15 +1,21 @@
+import 'package:cupertino_ui/cupertino_ui.dart'
+    show GlobalCupertinoLocalizations;
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+// Required only to preserve the legacy color picker's theme until it migrates.
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart' as legacy show Theme;
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_localizations/flutter_localizations.dart'
+    show GlobalWidgetsLocalizations;
 import 'package:pdfrx/pdfrx.dart';
 import 'package:xournalpp/pages/OpenPage.dart';
 
 import 'generated/l10n.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  pdfrxFlutterInitialize();
+  await pdfrxFlutterInitialize();
 
   /*
   /// STEP 1. Create catcher configuration.
@@ -237,6 +243,18 @@ class _XournalppMobileState extends State<XournalppMobile> {
   Widget build(BuildContext context) {
     return MaterialApp(
       navigatorKey: _navigatorKey,
+      // Some third-party widgets still read the legacy Flutter design theme.
+      // The upstream utility is intentionally temporary until the picker migrates.
+      // ignore: deprecated_member_use
+      builder: (context, child) => MaterialUiCompatibilityBridge(
+        child: Builder(
+          builder: (context) => legacy.Theme(
+            data: legacy.Theme.of(context)
+                .copyWith(cardColor: Theme.of(context).cardColor),
+            child: child ?? const SizedBox.shrink(),
+          ),
+        ),
+      ),
       debugShowCheckedModeBanner: false,
       title: kIsWeb ? 'Xournal++ Web' : 'Xournal++ Mobile',
       localizationsDelegates: [

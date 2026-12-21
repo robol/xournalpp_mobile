@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// A provider label remains usable when a backend has no bundled icon.
 class StorageProviderLabel extends StatelessWidget {
