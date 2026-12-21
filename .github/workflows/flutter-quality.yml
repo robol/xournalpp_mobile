@@ -17,6 +17,8 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+          # Upgrade deliberately alongside Flutter API migrations.
+          flutter-version: '3.47.9'
           cache: true
       - name: Verify localization catalogs
         run: python3 tool/check_l10n.py
