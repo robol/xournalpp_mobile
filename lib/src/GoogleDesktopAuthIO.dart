@@ -20,6 +20,9 @@ class GoogleDesktopAuth {
     http.Client? client,
     FlutterSecureStorage? storage,
     this.clientId = const String.fromEnvironment('GOOGLE_DESKTOP_CLIENT_ID'),
+    this.clientSecret = const String.fromEnvironment(
+      'GOOGLE_DESKTOP_CLIENT_SECRET',
+    ),
     Future<bool> Function(Uri)? launch,
   }) : _client = client ?? http.Client(),
        _storage = storage ?? const FlutterSecureStorage(),
@@ -31,6 +34,9 @@ class GoogleDesktopAuth {
   final FlutterSecureStorage _storage;
   final Future<bool> Function(Uri) _launch;
   final String clientId;
+  // Desktop clients are public: this value cannot be kept secret in a binary.
+  // Never use a confidential web/server client secret here.
+  final String clientSecret;
   String? _token;
   DateTime? _expires;
   String? _tokenAccount;
@@ -175,15 +181,64 @@ class GoogleDesktopAuth {
   }
 
   Future<Map<String, dynamic>> _exchange(Map<String, String> fields) async {
-    final response = await _client.post(
-      Uri.parse(_tokenUrl),
-      body: {...fields, 'client_id': clientId},
-    );
-    if (response.statusCode != 200)
-      throw StateError(
-        'Google authorization failed (${response.statusCode}). Reconnect in settings.',
-      );
+    final request = http.Request('POST', Uri.parse(_tokenUrl))
+      ..followRedirects = false
+      ..bodyFields = {
+        ...fields,
+        'client_id': clientId,
+        if (clientSecret.isNotEmpty) 'client_secret': clientSecret,
+      };
+    final response = await http.Response.fromStream(await _client.send(request));
+    if (response.statusCode != 200) {
+      throw StateError(_tokenError(response, fields['grant_type']));
+    }
     return jsonDecode(response.body) as Map<String, dynamic>;
+  }
+
+  String _tokenError(http.Response response, String? grantType) {
+    // Only expose known OAuth error codes and fixed guidance, never raw server
+    // responses, authorization codes, tokens, or credential values.
+    const knownCodes = {
+      'invalid_request',
+      'invalid_client',
+      'invalid_grant',
+      'unauthorized_client',
+      'invalid_scope',
+      'access_denied',
+      'unsupported_grant_type',
+      'temporarily_unavailable',
+      'server_error',
+    };
+    String? code;
+    var missingSecret = false;
+    try {
+      final data = jsonDecode(response.body);
+      if (data is Map) {
+        final error = data['error'];
+        if (error is String && knownCodes.contains(error)) code = error;
+        final description = data['error_description'];
+        if (description is String) {
+          final normalized = description.toLowerCase();
+          missingSecret =
+              normalized.contains('client_secret') &&
+              (normalized.contains('missing') || normalized.contains('required'));
+        }
+      }
+    } on FormatException {
+      // Non-JSON errors still get a useful HTTP status without exposing a body.
+    }
+    final operation = grantType == 'refresh_token'
+        ? 'Google token refresh'
+        : 'Google authorization code exchange';
+    final status = code == null
+        ? 'HTTP ${response.statusCode}'
+        : 'HTTP ${response.statusCode}: $code';
+    final guidance = missingSecret && clientSecret.isEmpty
+        ? 'This build needs the matching Desktop OAuth client secret.'
+        : code == 'invalid_client' || code == 'unauthorized_client'
+        ? 'Check the Desktop OAuth client configuration.'
+        : 'Reconnect in settings.';
+    return '$operation failed ($status). $guidance';
   }
 
   void _setToken(Map<String, dynamic> result) {
