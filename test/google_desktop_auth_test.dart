@@ -21,6 +21,7 @@ void main() {
       final calls = <http.Request>[];
       final auth = GoogleDesktopAuth(
         clientId: 'desktop-id',
+        clientSecret: 'desktop-credential',
         client: MockClient((request) async {
           calls.add(request);
           if (request.url.path == '/token') {
@@ -62,7 +63,8 @@ void main() {
       expect(account.id, 'account');
       expect(authorization!.queryParameters['code_challenge_method'], 'S256');
       expect(calls.first.bodyFields['code_verifier'], isNotEmpty);
-      expect(calls.first.bodyFields, isNot(contains('client_secret')));
+      expect(calls.first.bodyFields['client_secret'], 'desktop-credential');
+      expect(authorization!.queryParameters, isNot(contains('client_secret')));
       expect(await auth.accessToken(account), 'access');
       expect(
         await const FlutterSecureStorage().read(
@@ -82,8 +84,10 @@ void main() {
     var count = 0;
     final auth = GoogleDesktopAuth(
       clientId: 'id',
+      clientSecret: 'desktop-credential',
       client: MockClient((request) async {
         count++;
+        expect(request.bodyFields['client_secret'], 'desktop-credential');
         expect(request.bodyFields['refresh_token'], 'refresh');
         return http.Response(
           jsonEncode({'access_token': 'renewed', 'expires_in': 3600}),
@@ -97,6 +101,76 @@ void main() {
       ['renewed', 'renewed'],
     );
     expect(count, 1);
+  });
+
+  test(
+    'missing desktop credential is reported without exposing secrets',
+    () async {
+      FlutterSecureStorage.setMockInitialValues({
+        'googleDrive.desktop.refresh.account': 'refresh',
+      });
+      final auth = GoogleDesktopAuth(
+        clientId: 'id',
+        clientSecret: '',
+        client: MockClient((request) async {
+          expect(request.bodyFields, isNot(contains('client_secret')));
+          expect(request.followRedirects, isFalse);
+          return http.Response(
+            jsonEncode({
+              'error': 'invalid_request',
+              'error_description': 'client_secret is missing. private-detail',
+            }),
+            400,
+          );
+        }),
+      );
+      final account = (await auth.restore('account'))!;
+      await expectLater(
+        auth.accessToken(account),
+        throwsA(
+          isA<StateError>().having(
+            (error) => error.message,
+            'message',
+            allOf(
+              contains('Google token refresh failed (HTTP 400: invalid_request)'),
+              contains('matching Desktop OAuth client secret'),
+              isNot(contains('private-detail')),
+              isNot(contains('refresh_token')),
+            ),
+          ),
+        ),
+      );
+    },
+  );
+
+  test('unknown OAuth errors do not expose the response body', () async {
+    FlutterSecureStorage.setMockInitialValues({
+      'googleDrive.desktop.refresh.account': 'refresh',
+    });
+    final auth = GoogleDesktopAuth(
+      clientId: 'id',
+      clientSecret: 'desktop-credential',
+      client: MockClient(
+        (_) async => http.Response(
+          jsonEncode({
+            'error': 'private-error-code',
+            'error_description': 'private-detail',
+          }),
+          400,
+        ),
+      ),
+    );
+    final account = (await auth.restore('account'))!;
+    await expectLater(
+      auth.accessToken(account),
+      throwsA(
+        isA<StateError>().having(
+          (error) => error.message,
+          'message',
+          'Google token refresh failed (HTTP 400). Reconnect in settings.',
+        ),
+      ),
+    );
   });
 
   test('failed refresh does not remove the saved credential', () async {
