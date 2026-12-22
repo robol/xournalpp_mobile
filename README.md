@@ -51,6 +51,8 @@ On Android, iOS, and desktop, new notebooks default to **Internal** storage in t
 
 On Linux, building the Nextcloud credential-storage plugin also requires `libsecret-1-dev`; using Nextcloud requires a running desktop keyring service.
 
+For Google Drive on Linux and Windows, configure a Google OAuth client of type **Desktop app**. Supply its ID with `--dart-define=GOOGLE_DESKTOP_CLIENT_ID=...` and its matching desktop client secret with `--dart-define=GOOGLE_DESKTOP_CLIENT_SECRET=...` when required by Google. The release workflow reads the latter from the repository Actions secret of the same name. Desktop OAuth clients are public clients; values compiled into an application can be extracted, so never use a confidential Web application/server client secret or a user token for this setting. PKCE and loopback state validation remain enabled.
+
 ## Development and tests
 
 Run the analyzer and test suite with:
