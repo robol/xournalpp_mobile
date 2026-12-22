@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:material_ui/material_ui.dart';
 import 'package:xournalpp/generated/l10n.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -39,14 +37,14 @@ class _NextcloudSettingsPageState extends State<NextcloudSettingsPage> {
     try {
       final server = NextcloudConnection.serverUri(address.text);
       final login = await connection.startLogin(server);
+      if (!mounted || generation != current) return;
       if (!await launchUrl(login.login, mode: LaunchMode.externalApplication))
         throw StateError('Could not open browser');
-      NextcloudCredentials? result;
-      for (var i = 0; i < 150 && mounted && generation == current; i++) {
-        result = await connection.pollLogin(server, login);
-        if (result != null) break;
-        await Future<void>.delayed(const Duration(seconds: 2));
-      }
+      final result = await connection.waitForLogin(
+        server,
+        login,
+        isCancelled: () => !mounted || generation != current,
+      );
       if (!mounted || generation != current) return;
       if (result == null) throw StateError('Login timed out');
       credentials = result;

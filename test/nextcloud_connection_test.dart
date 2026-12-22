@@ -52,6 +52,185 @@ void main() {
     },
   );
 
+  group('login polling retries', () {
+    final server = NextcloudConnection.serverUri('https://cloud.example/next');
+    final login = NextcloudLogin(
+      login: server.resolve('login'),
+      pollEndpoint: server.resolve('poll'),
+      token: 'temporary',
+    );
+
+    http.Response authorized() => http.Response(
+      jsonEncode({
+        'server': server.toString(),
+        'loginName': 'user',
+        'appPassword': 'secret',
+      }),
+      200,
+    );
+
+    test('retries DNS failures with the original poll token', () async {
+      var calls = 0;
+      final connection = NextcloudConnection(
+        client: MockClient((request) async {
+          expect(request.url, login.pollEndpoint);
+          expect(request.method, 'POST');
+          expect(request.body, 'token=temporary');
+          expect(request.followRedirects, isFalse);
+          calls++;
+          if (calls == 1) return http.Response('', 404);
+          if (calls == 2 || calls == 3) {
+            throw http.ClientException(
+              "Failed host lookup: 'cloud.example'",
+              request.url,
+            );
+          }
+          return authorized();
+        }),
+      );
+      addTearDown(connection.close);
+
+      final credentials = await connection.waitForLogin(
+        server,
+        login,
+        maxAttempts: 5,
+        pollInterval: Duration.zero,
+      );
+      expect(credentials!.username, 'user');
+      expect(credentials.password, 'secret');
+      expect(calls, 4);
+    });
+
+    test('reports persistent DNS errors after the polling budget', () async {
+      var calls = 0;
+      final error = http.ClientException(
+        "Failed host lookup: 'cloud.example'",
+        login.pollEndpoint,
+      );
+      final connection = NextcloudConnection(
+        client: MockClient((_) async {
+          calls++;
+          throw error;
+        }),
+      );
+      addTearDown(connection.close);
+
+      await expectLater(
+        connection.waitForLogin(
+          server,
+          login,
+          maxAttempts: 3,
+          pollInterval: Duration.zero,
+        ),
+        throwsA(same(error)),
+      );
+      expect(calls, 3);
+    });
+
+    test('pending authorization still times out normally', () async {
+      var calls = 0;
+      final connection = NextcloudConnection(
+        client: MockClient((_) async {
+          calls++;
+          return http.Response('', 404);
+        }),
+      );
+      addTearDown(connection.close);
+
+      expect(
+        await connection.waitForLogin(
+          server,
+          login,
+          maxAttempts: 2,
+          pollInterval: Duration.zero,
+        ),
+        isNull,
+      );
+      expect(calls, 2);
+    });
+
+    test('does not retry unrelated transport or HTTP failures', () async {
+      var calls = 0;
+      final error = http.ClientException(
+        'Connection closed',
+        login.pollEndpoint,
+      );
+      final connection = NextcloudConnection(
+        client: MockClient((_) async {
+          calls++;
+          if (calls == 1) throw error;
+          return http.Response('', 403);
+        }),
+      );
+      addTearDown(connection.close);
+
+      await expectLater(
+        connection.waitForLogin(server, login, pollInterval: Duration.zero),
+        throwsA(same(error)),
+      );
+      expect(calls, 1);
+      await expectLater(
+        connection.waitForLogin(server, login, pollInterval: Duration.zero),
+        throwsA(
+          isA<NextcloudException>().having(
+            (error) => error.statusCode,
+            'statusCode',
+            403,
+          ),
+        ),
+      );
+      expect(calls, 2);
+    });
+
+    test('cancellation stops retrying after an in-flight DNS error', () async {
+      var calls = 0;
+      var cancelled = false;
+      final connection = NextcloudConnection(
+        client: MockClient((_) async {
+          calls++;
+          cancelled = true;
+          throw http.ClientException("Failed host lookup: 'cloud.example'");
+        }),
+      );
+      addTearDown(connection.close);
+
+      expect(
+        await connection.waitForLogin(
+          server,
+          login,
+          isCancelled: () => cancelled,
+          pollInterval: Duration.zero,
+        ),
+        isNull,
+      );
+      expect(calls, 1);
+    });
+
+    test(
+      'cancellation ignores credentials returned by an in-flight poll',
+      () async {
+        var cancelled = false;
+        final connection = NextcloudConnection(
+          client: MockClient((_) async {
+            cancelled = true;
+            return authorized();
+          }),
+        );
+        addTearDown(connection.close);
+
+        expect(
+          await connection.waitForLogin(
+            server,
+            login,
+            isCancelled: () => cancelled,
+            pollInterval: Duration.zero,
+          ),
+          isNull,
+        );
+      },
+    );
+  });
+
   test('rejects insecure and cross-origin login endpoints', () async {
     expect(
       () => NextcloudConnection.serverUri('http://cloud.example'),
