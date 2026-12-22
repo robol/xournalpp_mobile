@@ -78,6 +78,42 @@ class NextcloudConnection {
     );
   }
 
+  /// Wait for browser authorization, tolerating transient DNS failures.
+  ///
+  /// A failed host lookup occurs before the request reaches Nextcloud. Retry
+  /// only that transport failure: a successful poll consumes the login token,
+  /// so arbitrary failures after sending a request must not be retried.
+  Future<NextcloudCredentials?> waitForLogin(
+    Uri server,
+    NextcloudLogin login, {
+    bool Function()? isCancelled,
+    int maxAttempts = 150,
+    Duration pollInterval = const Duration(seconds: 2),
+  }) async {
+    http.ClientException? lastDnsError;
+    for (var i = 0; i < maxAttempts; i++) {
+      if (isCancelled?.call() == true) return null;
+      try {
+        final credentials = await pollLogin(server, login);
+        if (isCancelled?.call() == true) return null;
+        if (credentials != null) return credentials;
+        lastDnsError = null;
+      } on http.ClientException catch (error) {
+        if (isCancelled?.call() == true) return null;
+        if (!error.message.toLowerCase().contains('failed host lookup')) {
+          rethrow;
+        }
+        lastDnsError = error;
+      }
+      if (i + 1 < maxAttempts) {
+        await Future<void>.delayed(pollInterval);
+      }
+    }
+    if (isCancelled?.call() == true) return null;
+    if (lastDnsError != null) throw lastDnsError;
+    return null;
+  }
+
   Future<void> saveCredentials(NextcloudCredentials credentials) =>
       _secureStorage.write(
         key: _credentialKey,
