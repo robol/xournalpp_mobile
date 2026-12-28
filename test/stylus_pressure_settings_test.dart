@@ -25,15 +25,16 @@ void main() {
     );
     await tester.pumpWidget(settings());
     await tester.pumpAndSettle();
+    // Find the actual switch rather than relying on fixed scroll offsets.
     final tile = find.widgetWithText(
       SwitchListTile,
       'Stylus pressure sensitivity',
     );
     await tester.scrollUntilVisible(tile, 200);
-    await tester.drag(find.byType(ListView), const Offset(0, -200));
     await tester.pumpAndSettle();
+    expect(tile.hitTestable(), findsOneWidget);
     expect(tester.widget<SwitchListTile>(tile).value, isTrue);
-    await tester.tap(tile);
+    await tester.tap(tile.hitTestable());
     await tester.pumpAndSettle();
     expect(
       (await SharedPreferences.getInstance()).getBool(
@@ -45,8 +46,8 @@ void main() {
     await tester.pumpWidget(settings());
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(tile, 200);
-    await tester.drag(find.byType(ListView), const Offset(0, -200));
     await tester.pumpAndSettle();
+    expect(tile.hitTestable(), findsOneWidget);
     expect(tester.widget<SwitchListTile>(tile).value, isFalse);
   });
 
