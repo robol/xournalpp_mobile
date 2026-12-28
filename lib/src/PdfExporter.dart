@@ -26,8 +26,52 @@ class PdfExportException implements Exception {
   String toString() => message;
 }
 
-typedef PdfSourceResolver =
-    Future<XppPickedFile> Function(XppBackgroundPdf background);
+typedef PdfSourceResolver = Future<XppPickedFile> Function(
+  XppBackgroundPdf background,
+);
+
+/// Geometry for one referenced page in a background-only PDF transformation.
+typedef PdfMarginPage = ({
+  int pageNumber,
+  double originalWidth,
+  double height,
+  double expandedWidth,
+});
+
+/// Produce a new PDF containing only the referenced pages, with their original
+/// content clipped to the original visible page and a blank region on the right.
+/// Xournal layers are deliberately not passed to this writer.
+Future<Uint8List> extendPdfBackgroundPages(
+  Uint8List bytes,
+  List<PdfMarginPage> pages,
+) {
+  if (pages.isEmpty) throw ArgumentError('No PDF pages to extend.');
+  return compute(_writeMarginPdf, (bytes, List<PdfMarginPage>.of(pages)));
+}
+
+Uint8List _writeMarginPdf((Uint8List, List<PdfMarginPage>) input) {
+  final (bytes, margins) = input;
+  final source = _PdfSource(
+    filename: '',
+    background: XppBackgroundPdf(onUnavailable: _unusedPdfResolver),
+    pageNumbers: margins.map((margin) => margin.pageNumber).toList(),
+  );
+  final file = XppFile(
+    pages: margins
+        .map(
+          (margin) => XppPage(
+            pageSize: XppPageSize(
+              width: margin.expandedWidth,
+              height: margin.height,
+            ),
+            layers: [],
+          ),
+        )
+        .toList(),
+  );
+  return _IncrementalPdfWriter(bytes)
+      .export(file: file, source: source, margins: margins);
+}
 
 Future<Uint8List> exportPdfDocument(
   XppFile file, {
@@ -189,7 +233,11 @@ class _IncrementalPdfWriter {
     _pages = _loadPages();
   }
 
-  Uint8List export({required XppFile file, required _PdfSource source}) {
+  Uint8List export({
+    required XppFile file,
+    required _PdfSource source,
+    List<PdfMarginPage>? margins,
+  }) {
     final pages = file.pages ?? <XppPage>[];
     final builder = StringBuffer();
     var appendedLength = 0;
@@ -244,6 +292,39 @@ class _IncrementalPdfWriter {
           'Exporting the same source PDF page multiple times is not supported yet.',
         );
       }
+      if (margins != null) {
+        final oldBox = _marginSourceBox(pageInfo, margins[i]);
+        final newBox = _PdfBox(
+          oldBox.left,
+          oldBox.bottom,
+          oldBox.left + margins[i].expandedWidth,
+          oldBox.top,
+        );
+        // PDF content outside a CropBox can exist in the source streams.
+        // Expanding the boxes alone would expose it in the new writing area.
+        final clip = addObject(
+          _streamObject(
+            'q ${_n(oldBox.left)} ${_n(oldBox.bottom)} '
+            '${_n(oldBox.width)} ${_n(oldBox.height)} re W n',
+          ),
+        );
+        final restore = addObject(_streamObject('Q'));
+        final empty = addObject(_streamObject(''));
+        final resources = addObject(pageInfo.resourceDictionary ?? '<< >>');
+        final dict = _updatedPageObject(
+          pageInfo: pageInfo,
+          savedGraphicsStateObject: clip,
+          restoredGraphicsStateObject: restore,
+          newContentsObject: empty,
+          newResourcesObject: resources,
+          newParentObject: newPagesObject,
+          newPageBox: newBox,
+        );
+        writeUpdatedObject(pageInfo.objectNumber, dict);
+        kids.add('${pageInfo.objectNumber} 0 R');
+        continue;
+      }
+
       final imageObjects = <String, int>{};
       final overlay = _OverlayBuilder(
         page: pages[i],
@@ -365,6 +446,62 @@ class _IncrementalPdfWriter {
       ..._bytes,
       ...latin1.encode(builder.toString()),
     ]);
+  }
+
+  _PdfBox _marginSourceBox(_PdfPageInfo page, PdfMarginPage margin) {
+    final media = _parseBox(page.entries['MediaBox']);
+    final crop = _parseBox(page.entries['CropBox']) ?? media;
+    if (media == null || crop == null) {
+      throw const PdfExportException('PDF page bounds are missing.');
+    }
+    final box = _PdfBox(
+      max(media.left, crop.left),
+      max(media.bottom, crop.bottom),
+      min(media.right, crop.right),
+      min(media.top, crop.top),
+    );
+    final userUnit = double.tryParse(page.entries['UserUnit'] ?? '1');
+    // Keep existing XOPP coordinates aligned with the visible source page.
+    if (userUnit != 1 ||
+        !margin.originalWidth.isFinite ||
+        !margin.height.isFinite ||
+        !margin.expandedWidth.isFinite ||
+        box.width <= 0 ||
+        box.height <= 0 ||
+        (box.width - margin.originalWidth).abs() > 0.02 ||
+        (box.height - margin.height).abs() > 0.02 ||
+        margin.expandedWidth <= margin.originalWidth ||
+        margin.expandedWidth <= box.width) {
+      throw PdfExportException(
+        'PDF page ${margin.pageNumber} dimensions do not match the notebook '
+        'or use an unsupported coordinate system.',
+      );
+    }
+    // Page annotations are rendered independently of content-stream clipping.
+    // Keep annotations that fit entirely inside the original visible region.
+    final annotations = page.entries['Annots'];
+    if (annotations != null && !RegExp(r'^\[\s*\]$').hasMatch(annotations)) {
+      final refs = _refsInArray(annotations);
+      if (!RegExp(r'^\[\s*(?:\d+\s+\d+\s+R\s*)+\]$').hasMatch(annotations) ||
+          refs.isEmpty) {
+        throw const PdfExportException('Unsupported PDF annotations.');
+      }
+      for (final ref in refs) {
+        final rect = _parseBox(
+          _dictionaryEntries(_object(ref).dictionary)['Rect'],
+        );
+        if (rect == null ||
+            rect.left < box.left ||
+            rect.right > box.right ||
+            rect.bottom < box.bottom ||
+            rect.top > box.top) {
+          throw const PdfExportException(
+            'PDF annotations outside the original visible page are unsupported.',
+          );
+        }
+      }
+    }
+    return box;
   }
 
   void _parseXref() {
@@ -589,23 +726,30 @@ class _IncrementalPdfWriter {
     int objectNumber,
     List<_PdfPageInfo> pages, {
     String? inheritedResources,
+    Map<String, String> inheritedGeometry = const {},
   }) {
     final object = _object(objectNumber);
     final dict = _dictionaryEntries(object.dictionary);
     final type = dict['Type'];
     final resources = dict['Resources'] ?? inheritedResources;
+    final geometry = {
+      ...inheritedGeometry,
+      for (final key in ['MediaBox', 'CropBox', 'Rotate'])
+        if (dict[key] != null) key: dict[key]!,
+    };
+    final effective = {...geometry, ...dict};
     if (type == '/Page') {
-      final rotate = int.tryParse(dict['Rotate'] ?? '0') ?? 0;
+      final rotate = int.tryParse(effective['Rotate'] ?? '0') ?? 0;
       if (rotate != 0)
         throw const PdfExportException('Rotated PDF pages are not supported.');
-      final mediaBox = _parseBox(dict['CropBox'] ?? dict['MediaBox']);
+      final mediaBox = _parseBox(effective['CropBox'] ?? effective['MediaBox']);
       if (mediaBox == null)
         throw const PdfExportException('PDF page is missing MediaBox.');
       pages.add(
         _PdfPageInfo(
           objectNumber: objectNumber,
           dictionary: object.dictionary,
-          entries: dict,
+          entries: effective,
           mediaBox: mediaBox,
           resourceDictionary: _resourceDictionary(resources),
         ),
@@ -616,7 +760,12 @@ class _IncrementalPdfWriter {
     if (type != '/Pages') return;
     final kids = _refsInArray(dict['Kids']);
     for (final kid in kids) {
-      _walkPageTree(kid, pages, inheritedResources: resources);
+      _walkPageTree(
+        kid,
+        pages,
+        inheritedResources: resources,
+        inheritedGeometry: geometry,
+      );
     }
   }
 
@@ -640,9 +789,8 @@ class _IncrementalPdfWriter {
   }
 
   _PdfObject _objectAtOffset({required int offset, int? expectedObjectNumber}) {
-    final header = RegExp(
-      r'^(\d+)\s+\d+\s+obj\s*',
-    ).matchAsPrefix(_text.substring(offset));
+    final header = RegExp(r'^(\d+)\s+\d+\s+obj\s*')
+        .matchAsPrefix(_text.substring(offset));
     if (header == null) throw const PdfExportException('Invalid PDF object.');
     final objectNumber = int.parse(header.group(1)!);
     if (expectedObjectNumber != null && objectNumber != expectedObjectNumber) {
@@ -847,6 +995,7 @@ class _IncrementalPdfWriter {
     required int newContentsObject,
     required int newResourcesObject,
     required int newParentObject,
+    _PdfBox? newPageBox,
   }) {
     var dict = pageInfo.dictionary;
     final contents = pageInfo.entries['Contents'];
@@ -868,6 +1017,22 @@ class _IncrementalPdfWriter {
       '$newResourcesObject 0 R',
     );
     dict = _replaceDictionaryEntry(dict, 'Parent', '$newParentObject 0 R');
+    if (newPageBox != null) {
+      final box =
+          '[${_n(newPageBox.left)} ${_n(newPageBox.bottom)} '
+          '${_n(newPageBox.right)} ${_n(newPageBox.top)}]';
+      dict = _replaceDictionaryEntry(dict, 'MediaBox', box);
+      dict = _replaceDictionaryEntry(dict, 'CropBox', box);
+    } else {
+      // Reparenting removes inherited boxes from the old page tree.
+      final direct = _dictionaryEntries(pageInfo.dictionary);
+      for (final key in ['MediaBox', 'CropBox', 'Rotate']) {
+        final value = pageInfo.entries[key];
+        if (direct[key] == null && value != null) {
+          dict = _replaceDictionaryEntry(dict, key, value);
+        }
+      }
+    }
     return dict;
   }
 
@@ -1502,9 +1667,8 @@ int _skipValue(String text, int index) {
     index++;
   }
   final afterFirst = _skipWhitespace(text, index);
-  final numberRef = RegExp(
-    r'^\d+\s+R',
-  ).matchAsPrefix(text.substring(afterFirst));
+  final numberRef = RegExp(r'^\d+\s+R')
+      .matchAsPrefix(text.substring(afterFirst));
   if (numberRef != null) return afterFirst + numberRef.end;
   return index;
 }
@@ -1563,9 +1727,10 @@ int? _integerValue(String? value) {
 
 List<int> _integersInValue(String? value) {
   if (value == null) return const [];
-  return RegExp(
-    r'-?\d+',
-  ).allMatches(value).map((match) => int.parse(match.group(0)!)).toList();
+  return RegExp(r'-?\d+')
+      .allMatches(value)
+      .map((match) => int.parse(match.group(0)!))
+      .toList();
 }
 
 int _bigEndianInteger(Uint8List bytes, int offset, int width) {
@@ -1577,9 +1742,10 @@ int _bigEndianInteger(Uint8List bytes, int offset, int width) {
 }
 
 List<String> _filterNames(String value) {
-  return RegExp(
-    r'/([A-Za-z0-9]+)',
-  ).allMatches(value).map((match) => match.group(1)!).toList();
+  return RegExp(r'/([A-Za-z0-9]+)')
+      .allMatches(value)
+      .map((match) => match.group(1)!)
+      .toList();
 }
 
 Uint8List _applyDecodeParameters(Uint8List data, String? decodeParameters) {
@@ -1664,18 +1830,24 @@ int _paethPredictor(int left, int up, int upperLeft) {
 
 List<int> _refsInArray(String? value) {
   if (value == null) return const [];
-  return RegExp(
-    r'(\d+)\s+\d+\s+R',
-  ).allMatches(value).map((match) => int.parse(match.group(1)!)).toList();
+  return RegExp(r'(\d+)\s+\d+\s+R')
+      .allMatches(value)
+      .map((match) => int.parse(match.group(1)!))
+      .toList();
 }
 
 _PdfBox? _parseBox(String? value) {
-  if (value == null) return null;
-  final nums = RegExp(
-    r'-?\d+(?:\.\d+)?',
-  ).allMatches(value).map((match) => double.parse(match.group(0)!)).toList();
-  if (nums.length < 4) return null;
-  return _PdfBox(nums[0], nums[1], nums[2], nums[3]);
+  if (value == null || !value.startsWith('[') || !value.endsWith(']')) {
+    return null;
+  }
+  final parts = value
+      .substring(1, value.length - 1)
+      .trim()
+      .split(RegExp(r'\s+'));
+  if (parts.length != 4) return null;
+  final nums = parts.map(double.tryParse).toList();
+  if (nums.any((number) => number == null || !number.isFinite)) return null;
+  return _PdfBox(nums[0]!, nums[1]!, nums[2]!, nums[3]!);
 }
 
 String _replaceDictionaryEntry(String dictionary, String key, String value) {

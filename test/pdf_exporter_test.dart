@@ -10,6 +10,7 @@ import 'package:xournalpp/layer_contents/XppImage.dart';
 import 'package:xournalpp/layer_contents/XppStroke.dart';
 import 'package:xournalpp/layer_contents/XppText.dart';
 import 'package:xournalpp/src/PdfExporter.dart';
+import 'package:xournalpp/src/AnnotationMargins.dart';
 import 'package:xournalpp/src/XppBackground.dart';
 import 'package:xournalpp/src/XppFile.dart';
 import 'package:xournalpp/src/XppLayer.dart';
@@ -17,6 +18,204 @@ import 'package:xournalpp/src/XppPage.dart';
 import 'package:xournalpp/src/XppPickedFile.dart';
 
 void main() {
+  test(
+    'PDF margins extend visible crop and clip source without scaling',
+    () async {
+      final source = _minimalPdf(
+        pageBounds: '/MediaBox [0 0 300 300] /CropBox [20 30 220 230]',
+        commands: 'q 1 0 0 rg 0 0 300 300 re f Q',
+      );
+      final expanded = await extendPdfBackgroundPages(source, [
+        (
+          pageNumber: 1,
+          originalWidth: 200.0,
+          height: 200.0,
+          expandedWidth: 300.0,
+        ),
+      ]);
+      expect(expanded.sublist(0, source.length), source);
+      final incremental = latin1.decode(expanded.sublist(source.length));
+      expect(incremental, contains('/MediaBox [20 30 320 230]'));
+      expect(incremental, contains('/CropBox [20 30 320 230]'));
+      expect(incremental, contains('q 20 30 200 200 re W n'));
+      // Re-export with a stroke in the new margin; the overlay must use the new box.
+      final result = await exportPdfDocument(
+        XppFile(
+          pages: [
+            XppPage(
+              pageSize: XppPageSize(width: 300, height: 200),
+              layers: [
+                XppLayer(
+                  content: [
+                    XppStroke.byTool(
+                      tool: XppStrokeTool.PEN,
+                      color: const Color(0xff000000),
+                      points: [
+                        XppStrokePoint(x: 250, y: 25, width: 2),
+                        XppStrokePoint(x: 270, y: 45, width: 2),
+                      ],
+                    ),
+                  ],
+                ),
+              ],
+              background: XppBackgroundPdf(
+                filename: 'expanded.pdf',
+                page: 1,
+                onUnavailable: (_, _) =>
+                    throw StateError('unexpected PDF recovery'),
+              ),
+            ),
+          ],
+        ),
+        pdfResolver: (_) async => XppPickedFile(expanded),
+      );
+      expect(
+        latin1.decode(result.sublist(expanded.length)),
+        contains('270 205 m'),
+      );
+    },
+  );
+
+  test(
+    'independent rendering keeps cropped source ink out of the margin',
+    () async {
+      final source = _minimalPdf(
+        pageBounds: '/MediaBox [0 0 300 300] /CropBox [20 30 220 230]',
+        commands: 'q 1 0 0 rg 0 0 300 300 re f Q',
+      );
+      final expanded = await extendPdfBackgroundPages(source, [
+        (
+          pageNumber: 1,
+          originalWidth: 200.0,
+          height: 200.0,
+          expandedWidth: 300.0,
+        ),
+      ]);
+      final dir = await Directory.systemTemp.createTemp('xpp-margins-');
+      addTearDown(() => dir.delete(recursive: true));
+      final pdf = await File('${dir.path}/background.pdf')
+          .writeAsBytes(expanded);
+      final png = File('${dir.path}/background.png');
+      final render = await Process.run('gs', [
+        '-q',
+        '-dBATCH',
+        '-dNOPAUSE',
+        '-dUseCropBox',
+        '-sDEVICE=png16m',
+        '-r72',
+        '-sOutputFile=${png.path}',
+        pdf.path,
+      ]);
+      expect(
+        render.exitCode,
+        0,
+        reason: render.stdout.toString() + render.stderr.toString(),
+      );
+      final image = img.decodePng(await png.readAsBytes())!;
+      expect(image.width, 300);
+      expect(image.height, 200);
+      final original = image.getPixel(100, 100);
+      final margin = image.getPixel(250, 100);
+      expect(original.r, 255);
+      expect(original.g, 0);
+      expect(margin.r, 255);
+      expect(margin.g, 255);
+      expect(margin.b, 255);
+    },
+    skip: !_toolAvailable('gs'),
+  );
+
+  test('PDF margin copy retains editable layers, remaps PDF page and saves new source', () async {
+    final sourceBytes = _minimalPdf();
+    final source = _pdfBackedFile(
+      'original.pdf',
+      content: [
+        XppStroke.byTool(
+          tool: XppStrokeTool.PEN,
+          points: [
+            XppStrokePoint(x: 10, y: 10, width: 2),
+            XppStrokePoint(x: 20, y: 20, width: 3),
+          ],
+          color: const Color(0xff000000),
+        ),
+      ],
+    );
+    source.pages!.insert(0, XppPage.empty());
+    final original = source.pages![1];
+    XppPickedFile? generated;
+    final copy = await const AnnotationMarginService().createCopy(
+      source,
+      const AnnotationMarginOptions(),
+      resolvePdf: (background) async {
+        expect(background.filename, 'original.pdf');
+        return XppPickedFile(sourceBytes);
+      },
+      onUnavailable: (_, _) => throw StateError('unexpected PDF recovery'),
+      persistPdf: (pdf) async {
+        generated = pdf;
+        return '/new/margins.pdf';
+      },
+    );
+    expect(generated, isNotNull);
+    expect(copy.pages![0].background, isA<XppBackgroundSolidLined>());
+    expect(copy.pages![1].pageSize!.width, 300);
+    expect((copy.pages![1].background as XppBackgroundPdf).page, 1);
+    expect(copy.pdfReferences, ['/new/margins.pdf']);
+    expect(source.pdfReferences, ['original.pdf']);
+    expect(original.pageSize!.width, 200);
+    expect(
+      copy.pages![1].layers!.first.toXmlElement().toXmlString(),
+      original.layers!.first.toXmlElement().toXmlString(),
+    );
+    final saved = await copy.toUint8ListAsync();
+    final reopened = await XppFile.fromXppPickedFile(
+      XppPickedFile(saved, fileName: 'wider.xopp'),
+      null,
+      (_, _) => throw StateError('unexpected PDF recovery'),
+    );
+    expect(reopened.pdfReferences, ['/new/margins.pdf']);
+    expect(reopened.pages![1].pageSize!.width, 300);
+    expect(
+      latin1.decode(generated!.bytes.sublist(sourceBytes.length)),
+      isNot(contains('10 190 m')),
+    ); // XOPP ink is not flattened.
+  });
+
+  test(
+    'PDF margin writer rejects mismatched, rotated and repeated pages',
+    () async {
+      final source = _minimalPdf();
+      const margin = (
+        pageNumber: 1,
+        originalWidth: 200.0,
+        height: 200.0,
+        expandedWidth: 300.0,
+      );
+      await expectLater(
+        extendPdfBackgroundPages(source, [
+          (
+            pageNumber: 1,
+            originalWidth: 201.0,
+            height: 200.0,
+            expandedWidth: 300.0,
+          ),
+        ]),
+        throwsA(isA<PdfExportException>()),
+      );
+      await expectLater(
+        extendPdfBackgroundPages(source, [margin, margin]),
+        throwsA(isA<PdfExportException>()),
+      );
+      await expectLater(
+        extendPdfBackgroundPages(
+          _minimalPdf(pageBounds: '/MediaBox [0 0 200 200] /Rotate 90'),
+          [margin],
+        ),
+        throwsA(isA<PdfExportException>()),
+      );
+    },
+  );
+
   test(
     'PDF 1.7 classic-only source keeps a classic incremental table',
     () async {
@@ -66,21 +265,18 @@ void main() {
       }
     },
   );
-  test(
-    'linearized source retains final startxref rather than last physical section',
-    () async {
-      final source = Uint8List.fromList(
-        await File('test/fixtures/linearized-xref-stream.pdf').readAsBytes(),
-      );
-      final text = latin1.decode(source);
-      expect(text, contains('/Linearized'));
-      expect(_lastXref(source), lessThan(text.lastIndexOf('/Type /XRef')));
-      _checkStreamRevision(
-        source,
-        await exportPdfDocument(_pdfBackedFile(await _writePdf(source))),
-      );
-    },
-  );
+  test('linearized source retains final startxref rather than last physical section', () async {
+    final source = Uint8List.fromList(
+      await File('test/fixtures/linearized-xref-stream.pdf').readAsBytes(),
+    );
+    final text = latin1.decode(source);
+    expect(text, contains('/Linearized'));
+    expect(_lastXref(source), lessThan(text.lastIndexOf('/Type /XRef')));
+    _checkStreamRevision(
+      source,
+      await exportPdfDocument(_pdfBackedFile(await _writePdf(source))),
+    );
+  });
   final qpdf = Platform.environment['PDF_EXPORT_QPDF'] ?? 'qpdf';
   final gs = Platform.environment['PDF_EXPORT_GS'] ?? 'gs';
   final missing = [
@@ -263,39 +459,34 @@ void main() {
     );
   });
 
-  test(
-    'generated and classic-source incremental PDF xref offsets point to objects',
-    () async {
-      final generated = await exportPdfDocument(XppFile.empty());
-      final path = await _writePdf(_minimalPdf());
-      final incremental = await exportPdfDocument(_pdfBackedFile(path));
-      for (final bytes in [generated, incremental]) {
-        final text = latin1.decode(bytes);
-        final start = RegExp(
-          r'startxref\s+(\d+)\s+%%EOF',
-        ).allMatches(text).last;
-        final offset = int.parse(start.group(1)!);
-        expect(text.substring(offset), startsWith('xref\n'));
-        final section = text.substring(offset, text.indexOf('trailer', offset));
-        final lines = section.split('\n');
-        var i = 1;
-        while (i < lines.length && lines[i].isNotEmpty) {
-          final header = lines[i++].split(' ');
-          final first = int.parse(header[0]);
-          final count = int.parse(header[1]);
-          for (var j = 0; j < count; j++) {
-            final entry = lines[i++];
-            if (entry[17] != 'n') continue;
-            final objectOffset = int.parse(entry.substring(0, 10));
-            expect(
-              text.substring(objectOffset),
-              startsWith('${first + j} 0 obj\n'),
-            );
-          }
+  test('generated and classic-source incremental PDF xref offsets point to objects', () async {
+    final generated = await exportPdfDocument(XppFile.empty());
+    final path = await _writePdf(_minimalPdf());
+    final incremental = await exportPdfDocument(_pdfBackedFile(path));
+    for (final bytes in [generated, incremental]) {
+      final text = latin1.decode(bytes);
+      final start = RegExp(r'startxref\s+(\d+)\s+%%EOF').allMatches(text).last;
+      final offset = int.parse(start.group(1)!);
+      expect(text.substring(offset), startsWith('xref\n'));
+      final section = text.substring(offset, text.indexOf('trailer', offset));
+      final lines = section.split('\n');
+      var i = 1;
+      while (i < lines.length && lines[i].isNotEmpty) {
+        final header = lines[i++].split(' ');
+        final first = int.parse(header[0]);
+        final count = int.parse(header[1]);
+        for (var j = 0; j < count; j++) {
+          final entry = lines[i++];
+          if (entry[17] != 'n') continue;
+          final objectOffset = int.parse(entry.substring(0, 10));
+          expect(
+            text.substring(objectOffset),
+            startsWith('${first + j} 0 obj\n'),
+          );
         }
       }
-    },
-  );
+    }
+  });
   test('exports opaque filled strokes and rejects translucent fills', () async {
     final file = XppFile.empty();
     final stroke = XppStrokePen(
@@ -742,15 +933,19 @@ RegExp _isolatedContentsPattern() {
   return RegExp(r'/Contents \[ \d+ 0 R 4 0 R \d+ 0 R \d+ 0 R \]');
 }
 
-Uint8List _minimalPdf({bool encrypted = false}) {
+Uint8List _minimalPdf({
+  bool encrypted = false,
+  String pageBounds = '/MediaBox [0 0 200 200]',
+  String commands = 'q 1 1 1 rg 0 0 200 200 re f Q',
+}) {
   final buffer = StringBuffer('%PDF-1.4\n');
   final offsets = <int>[0];
   final objects = <String>[
     '<< /Type /Catalog /Pages 2 0 R >>',
     '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
-    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] '
+    '<< /Type /Page /Parent 2 0 R $pageBounds '
         '/Resources << >> /Contents 4 0 R >>',
-    '<< /Length 30 >>\nstream\nq 1 1 1 rg 0 0 200 200 re f Q\nendstream',
+    '<< /Length ${commands.length} >>\nstream\n$commands\nendstream',
   ];
 
   for (var i = 0; i < objects.length; i++) {
@@ -977,9 +1172,9 @@ bool _toolAvailable(String executable) {
 }
 
 int _lastXref(Uint8List bytes) => int.parse(
-  RegExp(
-    r'startxref\s+(\d+)\s+%%EOF\s*$',
-  ).firstMatch(latin1.decode(bytes))!.group(1)!,
+  RegExp(r'startxref\s+(\d+)\s+%%EOF\s*$')
+      .firstMatch(latin1.decode(bytes))!
+      .group(1)!,
 );
 
 void _checkStreamRevision(Uint8List source, Uint8List output) {

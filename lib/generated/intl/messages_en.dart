@@ -44,6 +44,36 @@ class MessageLookup extends MessageLookupByLibrary {
     "alsoDeleteFile": MessageLookupByLibrary.simpleMessage(
       "Also delete the file from the device (cannot be undone)",
     ),
+    "annotationMarginsCreate": MessageLookupByLibrary.simpleMessage(
+      "Create copy",
+    ),
+    "annotationMarginsDescription": MessageLookupByLibrary.simpleMessage(
+      "Create a separate notebook with extra writing space on the right of every page. Existing notes stay editable; paper styles extend into the margin.",
+    ),
+    "annotationMarginsFailed": MessageLookupByLibrary.simpleMessage(
+      "Could not create annotation margins:",
+    ),
+    "annotationMarginsInvalidWidth": MessageLookupByLibrary.simpleMessage(
+      "Enter 0–300% or 0–500 mm (greater than zero).",
+    ),
+    "annotationMarginsMillimeters": MessageLookupByLibrary.simpleMessage(
+      "Millimeters",
+    ),
+    "annotationMarginsPercent": MessageLookupByLibrary.simpleMessage(
+      "Percentage of page width",
+    ),
+    "annotationMarginsSaveBackground": MessageLookupByLibrary.simpleMessage(
+      "Save the new background PDF separately (for portability)",
+    ),
+    "annotationMarginsTitle": MessageLookupByLibrary.simpleMessage(
+      "Add annotation margins (experimental)",
+    ),
+    "annotationMarginsWebPdfUnsupported": MessageLookupByLibrary.simpleMessage(
+      "PDF annotation margins are not yet supported on the web.",
+    ),
+    "annotationMarginsWidth": MessageLookupByLibrary.simpleMessage(
+      "Right margin width",
+    ),
     "apply": MessageLookupByLibrary.simpleMessage("Apply"),
     "areYouSureIHaveThePermissionAndAreYou":
         MessageLookupByLibrary.simpleMessage(

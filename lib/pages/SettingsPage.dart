@@ -19,6 +19,7 @@ class SettingsPage extends StatefulWidget {
 }
 
 class _SettingsPageState extends State<SettingsPage> {
+  bool _annotationMargins = true;
   bool _drawWithStylusOnly = false;
   bool _simplifyStrokes = true;
   bool _stylusPressureSensitivity = true;
@@ -157,6 +158,12 @@ class _SettingsPageState extends State<SettingsPage> {
             value: _simplifyStrokes,
             onChanged: _setSimplifyStrokes,
           ),
+          SwitchListTile(
+            title: Text(S.of(context).annotationMarginsTitle),
+            subtitle: Text(S.of(context).annotationMarginsDescription),
+            value: _annotationMargins,
+            onChanged: _setAnnotationMargins,
+          ),
           if (!kIsWeb) ...[
             _sectionTitle(context, S.of(context).settingsCacheSection),
             const NotebookCacheSettings(),
@@ -219,6 +226,8 @@ class _SettingsPageState extends State<SettingsPage> {
     final prefs = await SharedPreferences.getInstance();
     if (!mounted) return;
     setState(() {
+      _annotationMargins =
+          prefs.getBool(PreferencesKeys.kAnnotationMargins) ?? true;
       _drawWithStylusOnly =
           prefs.getBool(PreferencesKeys.kDrawWithStylusOnly) ?? false;
       _simplifyStrokes =
@@ -226,6 +235,12 @@ class _SettingsPageState extends State<SettingsPage> {
       _stylusPressureSensitivity =
           prefs.getBool(PreferencesKeys.kStylusPressureSensitivity) ?? true;
     });
+  }
+
+  Future<void> _setAnnotationMargins(bool value) async {
+    setState(() => _annotationMargins = value);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(PreferencesKeys.kAnnotationMargins, value);
   }
 
   Future<void> _setDrawWithStylusOnly(bool value) async {

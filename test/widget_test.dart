@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_localizations/flutter_localizations.dart'
     show GlobalWidgetsLocalizations;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:xournalpp/generated/l10n.dart';
 import 'package:xournalpp/main.dart';
 import 'package:xournalpp/pages/CanvasPage.dart';
@@ -334,9 +335,9 @@ void main() {
         builder: (context) => Scaffold(
           body: Center(
             child: ElevatedButton(
-              onPressed: () => Navigator.of(
-                context,
-              ).push(MaterialPageRoute(builder: (_) => page)),
+              onPressed: () =>
+                  Navigator.of(context)
+                      .push(MaterialPageRoute(builder: (_) => page)),
               child: const Text('Open canvas'),
             ),
           ),
@@ -415,6 +416,68 @@ void main() {
     } finally {
       debugDefaultTargetPlatformOverride = null;
     }
+  });
+
+  testWidgets(
+    'experimental margin action opens an independent wider notebook',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final source = XppFile.empty(title: 'Source');
+      final originalWidth = source.pages!.first.pageSize!.width!;
+      await tester.pumpWidget(
+        canvasNavigationTestApp(page: CanvasPage(file: source)),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Open canvas'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(PopupMenuButton<String>));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Add annotation margins (experimental)'));
+      await tester.pumpAndSettle();
+      expect(find.text('Create copy'), findsOneWidget);
+      await tester.enterText(find.byType(TextField), '0');
+      await tester.pump();
+      expect(
+        tester
+            .widget<TextButton>(find.widgetWithText(TextButton, 'Create copy'))
+            .onPressed,
+        isNull,
+      );
+      await tester.enterText(find.byType(TextField), '50');
+      await tester.pump();
+      await tester.tap(find.text('Create copy'));
+      await tester.pumpAndSettle();
+      final editor = tester.widget<CanvasPage>(find.byType(CanvasPage));
+      expect(editor.file!.title, 'Source_margins');
+      expect(editor.file!.storageNotebook, isNull);
+      expect(
+        editor.file!.pages!.first.pageSize!.width,
+        closeTo(originalWidth * 1.5, 0.001),
+      );
+      expect(source.pages!.first.pageSize!.width, originalWidth);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+    },
+  );
+
+  testWidgets('annotation margin setting hides the experimental action', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({
+      PreferencesKeys.kAnnotationMargins: false,
+    });
+    await tester.pumpWidget(
+      canvasNavigationTestApp(
+        page: CanvasPage(file: XppFile.empty(title: 'Source')),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Open canvas'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(PopupMenuButton<String>));
+    await tester.pumpAndSettle();
+    expect(find.text('Add annotation margins (experimental)'), findsNothing);
+    SharedPreferences.setMockInitialValues({});
   });
 
   testWidgets('leaving a new unsaved document asks to save', (

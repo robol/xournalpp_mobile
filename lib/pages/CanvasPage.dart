@@ -4,12 +4,16 @@ import 'package:xournalpp/src/RecentProvider.dart';
 import 'package:xournalpp/widgets/NotebookActions.dart';
 import 'package:xournalpp/src/NotebookCache.dart';
 import 'package:xournalpp/widgets/CachedNotebookDialogs.dart';
+
 import 'dart:async';
 import 'dart:math';
 import 'dart:ui';
 
 import 'package:xournalpp/src/ContentSpatialIndex.dart';
 import 'package:xournalpp/src/PageGeometry.dart';
+import 'package:xournalpp/src/AnnotationMargins.dart';
+import 'package:xournalpp/widgets/AnnotationMarginsDialog.dart';
+import 'package:xournalpp/pages/OpenPage.dart' show showMissingFileDialog;
 import 'package:xournalpp/layer_contents/XppStroke.dart';
 
 import 'package:xournalpp/src/XppPickedFile.dart';
@@ -152,6 +156,7 @@ class CanvasPage extends StatefulWidget {
     this.pdfRenderService,
     this.recoveryDraftId,
     this.recoveryOriginalPath,
+    this.checkpointOnOpen = false,
     this.slowSaveWarningDelay = const Duration(seconds: 30),
   }) : super(key: key);
 
@@ -161,6 +166,7 @@ class CanvasPage extends StatefulWidget {
   final PdfBackgroundRenderService? pdfRenderService;
   final String? recoveryDraftId;
   final String? recoveryOriginalPath;
+  final bool checkpointOnOpen;
 
   /// How long an unfinished overwrite waits before showing a progress notice.
   /// Tests can shorten this without waiting 30 real seconds.
@@ -239,6 +245,7 @@ class _CanvasPageState extends State<CanvasPage>
 
   bool savingFile = false;
   bool _transferring = false;
+  bool _annotationMarginsEnabled = true;
   bool _pinchZoomActive = false;
   bool _viewportPinchZooming = false;
   int? _firstPanPointer;
@@ -385,6 +392,7 @@ class _CanvasPageState extends State<CanvasPage>
       if (!mounted) return;
       _scrollToPage(currentPage, animated: false);
       _schedulePdfBackgroundPrefetch();
+      if (widget.checkpointOnOpen) _recordDraftActivity();
     });
   }
 
@@ -694,6 +702,10 @@ class _CanvasPageState extends State<CanvasPage>
                 if (item == S.of(context).zoomOut) _setScale(pageScale - 0.1);
                 if (item == S.of(context).fitWidth) _fitPageToWidth();
                 if (item == S.of(context).zoomIn) _setScale(pageScale + 0.1);
+                if (item == S.of(context).annotationMarginsTitle) {
+                  await _createAnnotationMarginCopy();
+                  return;
+                }
                 if (item == S.of(context).saveAs) saveFile(saveAs: true);
                 if (item == S.of(context).moveTo) _moveNotebook();
                 if (item == S.of(context).sharePage) shareScreenshot();
@@ -704,6 +716,8 @@ class _CanvasPageState extends State<CanvasPage>
                 final items =
                     {
                       S.of(context).saveAs,
+                      if (_annotationMarginsEnabled)
+                        S.of(context).annotationMarginsTitle,
                       S.of(context).moveTo,
                       if (!kIsWeb) S.of(context).sharePage,
                       if (!kIsWeb) _exportPdfMenuItem,
@@ -711,16 +725,17 @@ class _CanvasPageState extends State<CanvasPage>
                     }.map((String choice) {
                       return PopupMenuItem<String>(
                         value: choice,
-                        enabled:
-                            choice != S.of(context).moveTo ||
-                            (!savingFile &&
-                                !_transferring &&
-                                _draftActivePointers.isEmpty &&
-                                _file?.openedFromCache == false &&
-                                canTransferNotebook(
-                                  _file?.storage,
-                                  _file?.storageNotebook,
-                                )),
+                        enabled: choice == S.of(context).annotationMarginsTitle
+                            ? _canCreateAnnotationMarginCopy
+                            : choice != S.of(context).moveTo ||
+                                  (!savingFile &&
+                                      !_transferring &&
+                                      _draftActivePointers.isEmpty &&
+                                      _file?.openedFromCache == false &&
+                                      canTransferNotebook(
+                                        _file?.storage,
+                                        _file?.storageNotebook,
+                                      )),
                         child:
                             choice == S.of(context).moveTo &&
                                 _file?.openedFromCache == true
@@ -1308,9 +1323,9 @@ class _CanvasPageState extends State<CanvasPage>
                           _activatePageForEditing(pageIndex);
                           _replaceContent(layer, oldContent, newContent);
                         },
-                        onContentPointerDown: (event) => _pointerListenerKeyFor(
-                          pageIndex,
-                        ).currentState?.markContentPointerDown(event),
+                        onContentPointerDown: (event) =>
+                            _pointerListenerKeyFor(pageIndex).currentState
+                                ?.markContentPointerDown(event),
                       ),
                       if (kDebugMode) _buildPageTopCoordinateOverlay(pageIndex),
                     ],
@@ -2580,6 +2595,80 @@ class _CanvasPageState extends State<CanvasPage>
     );
   }
 
+  bool get _canCreateAnnotationMarginCopy =>
+      !savingFile &&
+      !_transferring &&
+      !_erasing &&
+      _draftActivePointers.isEmpty &&
+      _file?.pages?.isNotEmpty == true;
+
+  Future<void> _createAnnotationMarginCopy() async {
+    if (!_canCreateAnnotationMarginCopy) return;
+    final source = _file!;
+    final s = S.of(context);
+    if (kIsWeb && source.pdfReferences.isNotEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(s.annotationMarginsWebPdfUnsupported)),
+      );
+      return;
+    }
+    final options = await showDialog<AnnotationMarginOptions>(
+      context: context,
+      builder: (_) =>
+          AnnotationMarginsDialog(hasPdf: source.pdfReferences.isNotEmpty),
+    );
+    if (!mounted || options == null || !_canCreateAnnotationMarginCopy) return;
+    await _pendingErase;
+    if (!mounted || !_canCreateAnnotationMarginCopy) return;
+    final initialPage = currentPage;
+    setState(() => _transferring = true);
+    XppFile? copy;
+    try {
+      copy = await runWithLoadingFileDialog(
+        context,
+        () => const AnnotationMarginService().createCopy(
+          source,
+          options,
+          resolvePdf: (background) =>
+              source.readBackgroundPdf(context, background),
+          onUnavailable: showMissingFileDialog,
+          persistPdf: options.saveBackgroundSeparately
+              ? (pdf) async {
+                  final path = await pdf.exportToStorage();
+                  if (path == null) throw const XppFilePickerCancelled();
+                  return path;
+                }
+              : null,
+        ),
+      );
+    } on XppFilePickerCancelled {
+      // Cancelling PDF relinking leaves the original notebook untouched.
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('${s.annotationMarginsFailed} $error')),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _transferring = false);
+        if (_isDirty) _recordDraftActivity();
+      }
+    }
+    if (!mounted || copy == null) return;
+    // Keep the original route (including unsaved edits) intact. The new route
+    // has no storage identity and uses the ordinary save and recovery flows.
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => CanvasPage(
+          file: copy,
+          initialPage: initialPage,
+          checkpointOnOpen: true,
+        ),
+      ),
+    );
+  }
+
   Future<void> _changeBackgroundWithPdf() async {
     final targetPage = _file!.pages![currentPage];
     final placement = await showDialog<_PdfBackgroundPlacement>(
@@ -3476,9 +3565,8 @@ class _CanvasPageState extends State<CanvasPage>
       if (mounted) showTransferResult(context, result, source, original);
     } catch (error) {
       if (mounted)
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(error.toString())));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(error.toString())));
     } finally {
       if (mounted) {
         setState(() => _transferring = false);
@@ -4040,6 +4128,8 @@ class _CanvasPageState extends State<CanvasPage>
     SharedPreferences.getInstance().then((prefs) {
       if (!mounted) return;
       setState(() {
+        _annotationMarginsEnabled =
+            prefs.getBool(PreferencesKeys.kAnnotationMargins) ?? true;
         toolColor = Color(
           prefs.getInt(PreferencesKeys.kToolColor) ?? _defaultToolColor,
         );

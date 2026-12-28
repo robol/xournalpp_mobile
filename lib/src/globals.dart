@@ -7,6 +7,7 @@ const bool googleDriveEnabled = true;
 dynamic lastIntentData;
 
 class PreferencesKeys {
+  static const String kAnnotationMargins = 'annotationMargins';
   static const String kAppearanceTheme = 'appearanceTheme';
   static const String kRecentFiles = 'recentFiles';
   static const String kMissingPdfFileMappings = 'missingPdfFileMappings';

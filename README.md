@@ -16,6 +16,7 @@ This repository is a revived and modernized fork of the original **Xournal++ Mob
 - Draw with pen and highlighter tools, erase, select and move content, and undo edits. Shape tools include lines, circles, ellipses, squares, and rectangles.
 - Use touch, mouse, or stylus input, with optional stylus pressure sensitivity where available. Navigate documents with continuous scrolling, zoom, and a page browser.
 - Import PDFs as notebook backgrounds, annotate them, and export notebooks to PDF. Missing background PDFs can be located again when opening a notebook.
+- Experimental right-hand annotation margins: open a notebook and choose **Add annotation margins (experimental)** in the document menu to create a wider copy with editable existing annotations. The action can be disabled in Settings.
 - Open recent documents, remember the current page, and recover unsaved work from a recovery draft.
 - Open documents through platform file and sharing integrations, including Android document providers and open intents.
 
@@ -69,6 +70,7 @@ The tests cover document parsing, drawing and input, PDF export and rendering, s
 - Some `.xopp` documents may not render or behave exactly as they do in desktop Xournal++.
 - Large notebooks and PDF backgrounds can consume significant memory and may affect performance.
 - PDF export does not support every source PDF or notebook configuration, including encrypted or rotated source pages, repeated source pages, and notebooks backed by multiple source PDFs.
+- Annotation margins extend supported solid paper styles across the page and generate a new, vector-preserving PDF background for compatible PDF pages. Mixed solid/PDF pages are supported; PDF copies require matching PDF/XOPP page sizes, a single source PDF, and native platforms (not web). The generated PDF is stored persistently in app-private storage by default; select the separate background PDF option to choose its location when you need to transfer a Local storage notebook to another device. Transfer both the notebook and the generated background PDF, and relink the PDF if necessary.
 - Some editing features and platform integrations remain incomplete or differ between platforms.
 
 ### Feature availability (current beta)

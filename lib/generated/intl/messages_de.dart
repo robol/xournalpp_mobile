@@ -46,6 +46,36 @@ class MessageLookup extends MessageLookupByLibrary {
     "alsoDeleteFile": MessageLookupByLibrary.simpleMessage(
       "Datei auch vom Gerät löschen (kann nicht rückgängig gemacht werden)",
     ),
+    "annotationMarginsCreate": MessageLookupByLibrary.simpleMessage(
+      "Kopie erstellen",
+    ),
+    "annotationMarginsDescription": MessageLookupByLibrary.simpleMessage(
+      "Erstellt ein separates Notizbuch mit zusätzlichem Platz rechts auf jeder Seite. Bestehende Notizen bleiben bearbeitbar; das Papiermuster wird in den Rand erweitert.",
+    ),
+    "annotationMarginsFailed": MessageLookupByLibrary.simpleMessage(
+      "Notizränder konnten nicht erstellt werden:",
+    ),
+    "annotationMarginsInvalidWidth": MessageLookupByLibrary.simpleMessage(
+      "0–300 % oder 0–500 mm eingeben (größer als null).",
+    ),
+    "annotationMarginsMillimeters": MessageLookupByLibrary.simpleMessage(
+      "Millimeter",
+    ),
+    "annotationMarginsPercent": MessageLookupByLibrary.simpleMessage(
+      "Prozent der Seitenbreite",
+    ),
+    "annotationMarginsSaveBackground": MessageLookupByLibrary.simpleMessage(
+      "Neues Hintergrund-PDF separat speichern (für den Austausch)",
+    ),
+    "annotationMarginsTitle": MessageLookupByLibrary.simpleMessage(
+      "Notizränder hinzufügen (experimentell)",
+    ),
+    "annotationMarginsWebPdfUnsupported": MessageLookupByLibrary.simpleMessage(
+      "PDF-Notizränder werden im Web noch nicht unterstützt.",
+    ),
+    "annotationMarginsWidth": MessageLookupByLibrary.simpleMessage(
+      "Breite des rechten Randes",
+    ),
     "apply": MessageLookupByLibrary.simpleMessage("Anwenden"),
     "areYouSureIHaveThePermissionAndAreYou":
         MessageLookupByLibrary.simpleMessage(

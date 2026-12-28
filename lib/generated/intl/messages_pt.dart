@@ -44,6 +44,36 @@ class MessageLookup extends MessageLookupByLibrary {
     "alsoDeleteFile": MessageLookupByLibrary.simpleMessage(
       "Excluir também o arquivo do dispositivo (não pode ser desfeito)",
     ),
+    "annotationMarginsCreate": MessageLookupByLibrary.simpleMessage(
+      "Criar cópia",
+    ),
+    "annotationMarginsDescription": MessageLookupByLibrary.simpleMessage(
+      "Cria um caderno separado com espaço adicional à direita de cada página. As notas existentes continuam editáveis; os estilos de papel estendem-se à margem.",
+    ),
+    "annotationMarginsFailed": MessageLookupByLibrary.simpleMessage(
+      "Não foi possível criar margens de anotação:",
+    ),
+    "annotationMarginsInvalidWidth": MessageLookupByLibrary.simpleMessage(
+      "Indique 0–300% ou 0–500 mm (maior que zero).",
+    ),
+    "annotationMarginsMillimeters": MessageLookupByLibrary.simpleMessage(
+      "Milímetros",
+    ),
+    "annotationMarginsPercent": MessageLookupByLibrary.simpleMessage(
+      "Percentagem da largura da página",
+    ),
+    "annotationMarginsSaveBackground": MessageLookupByLibrary.simpleMessage(
+      "Guardar o novo fundo PDF separadamente (para transferência)",
+    ),
+    "annotationMarginsTitle": MessageLookupByLibrary.simpleMessage(
+      "Adicionar margens de anotação (experimental)",
+    ),
+    "annotationMarginsWebPdfUnsupported": MessageLookupByLibrary.simpleMessage(
+      "As margens de anotação em PDF ainda não são suportadas na web.",
+    ),
+    "annotationMarginsWidth": MessageLookupByLibrary.simpleMessage(
+      "Largura da margem direita",
+    ),
     "apply": MessageLookupByLibrary.simpleMessage("Aplicar"),
     "areYouSureIHaveThePermissionAndAreYou":
         MessageLookupByLibrary.simpleMessage(

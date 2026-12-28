@@ -55,6 +55,106 @@ class S {
     return Localizations.of<S>(context, S);
   }
 
+  /// `Save the new background PDF separately (for portability)`
+  String get annotationMarginsSaveBackground {
+    return Intl.message(
+      'Save the new background PDF separately (for portability)',
+      name: 'annotationMarginsSaveBackground',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Add annotation margins (experimental)`
+  String get annotationMarginsTitle {
+    return Intl.message(
+      'Add annotation margins (experimental)',
+      name: 'annotationMarginsTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Create a separate notebook with extra writing space on the right of every page. Existing notes stay editable; paper styles extend into the margin.`
+  String get annotationMarginsDescription {
+    return Intl.message(
+      'Create a separate notebook with extra writing space on the right of every page. Existing notes stay editable; paper styles extend into the margin.',
+      name: 'annotationMarginsDescription',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Percentage of page width`
+  String get annotationMarginsPercent {
+    return Intl.message(
+      'Percentage of page width',
+      name: 'annotationMarginsPercent',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Millimeters`
+  String get annotationMarginsMillimeters {
+    return Intl.message(
+      'Millimeters',
+      name: 'annotationMarginsMillimeters',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Right margin width`
+  String get annotationMarginsWidth {
+    return Intl.message(
+      'Right margin width',
+      name: 'annotationMarginsWidth',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Enter 0–300% or 0–500 mm (greater than zero).`
+  String get annotationMarginsInvalidWidth {
+    return Intl.message(
+      'Enter 0–300% or 0–500 mm (greater than zero).',
+      name: 'annotationMarginsInvalidWidth',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Create copy`
+  String get annotationMarginsCreate {
+    return Intl.message(
+      'Create copy',
+      name: 'annotationMarginsCreate',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Could not create annotation margins:`
+  String get annotationMarginsFailed {
+    return Intl.message(
+      'Could not create annotation margins:',
+      name: 'annotationMarginsFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `PDF annotation margins are not yet supported on the web.`
+  String get annotationMarginsWebPdfUnsupported {
+    return Intl.message(
+      'PDF annotation margins are not yet supported on the web.',
+      name: 'annotationMarginsWebPdfUnsupported',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `PDF backgrounds are not copied`
   String get internalPdfExternalTitle {
     return Intl.message(
